@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>HFS 壁纸目录</title>
+<title>图一乐 · GitHub Pages</title>
 
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
@@ -46,7 +46,7 @@ body{
     pointer-events:none;
 }
 
-/* HFS 原始界面毛玻璃 */
+/* 页面原有界面毛玻璃效果 */
 #hfs-frame,.hfs-container,#folder-stats,.panel,.navbar,
 [class*="container"],[class*="panel"],[class*="box"]{
     background-color:rgba(0,0,0,.55) !important;
@@ -615,495 +615,51 @@ body,td,th,a,span,div,p{color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7)}
     <div class="ybc-bg-layer" id="ybc-bg-b"></div>
 </div>
 <img id="ybc-desktop-pet" class="pet-right pet-top"
-     src="./html/img/FFSEP.png" alt="FFSEP 桌面小伙伴"
+     src="./img/FFSEP.png" alt="FFSEP 桌面小伙伴"
      title="鼠标碰到我就换个角落！" draggable="false">
 
 <!-- ============================================================
-     HFS 目录读取公共库
+     GitHub Pages 静态索引读取库
      1) 先 GET 探测目录是否存在 —— 不存在立刻返回，不进 iframe
      2) 有结果缓存 15 分钟，空结果缓存 3 分钟
      3) 目录判定用「已知文件扩展名」，2.5 这类名字算目录
      4) iframe 并发限 2
      ============================================================ -->
 <script>
-/* ============================================================
-   GitHub Pages + HFS 混合部署配置
-   GitHub Pages 负责网页；HFS 继续提供壁纸、音乐、视频和状态 JSON。
-   重要：192.168.1.245 是局域网地址，仅同一局域网内可访问。
-   正式公开访问时，请将其改为可从公网访问、具有可信 HTTPS 证书的域名。
-   ============================================================ */
-window.YBC_HFS_BASE_URL = window.YBC_HFS_BASE_URL || 'https://192.168.1.245';
-
-/* 可选：如果 Python 状态接口有独立的公网 HTTPS 地址，在这里填写。
-   留空则读取 HFS 的 /html/status.json。 */
-window.YBC_SERVER_API = window.YBC_SERVER_API || '';
-
+/* GitHub Pages 静态资源索引：不再访问 HFS、不扫描服务器目录 */
 window.HFSScan = (function () {
-    'use strict';
-
-    var MODE_KEY = 'hfs_read_mode';
-    var MODE = null;
-    try { MODE = localStorage.getItem(MODE_KEY) || null; } catch (e) { MODE = null; }
-
-    var dirCache = Object.create(null);      /* path -> { t, res } */
-    var missCache = Object.create(null);     /* path -> 时间戳 */
-    var inflight = Object.create(null);
-    var existsCache = Object.create(null);   /* path -> bool */
-
-    var CACHE_TTL = 15 * 60 * 1000;
-    var MISS_TTL  = 3 * 60 * 1000;
-    var IFRAME_TIMEOUT = 7000;
-    var MAX_IFRAME = 2;
-
-    var FILE_EXTS = [
-        'mp4','webm','ogv','ogg','m4v','mov','mkv','avi','flv','wmv','ts','m2ts','rmvb','3gp',
-        'mp3','wav','flac','aac','m4a','opus','wma','aiff','aif','weba',
-        'jpg','jpeg','png','webp','gif','bmp','avif','svg','ico','jfif',
-        'txt','nfo','srt','ass','ssa','vtt','json','xml','js','css','html','htm','php','md','log',
-        'zip','rar','7z','tar','gz','iso','exe','msi','bat','cmd','ps1','torrent','apk'
-    ];
-
-    /* ---------------- 路径工具 ---------------- */
-
-    function normPath(p) {
-        p = String(p == null ? '' : p).trim();
-        if (!p) return '/';
-        if (p.charAt(0) !== '/') p = '/' + p;
-        return p.slice(-1) === '/' ? p : p + '/';
-    }
-
-    function dirAbs(path) {
-        var hfsBase = String(window.YBC_HFS_BASE_URL || location.origin).replace(/\/+$/, '') + '/';
-        var cleanPath = String(path == null ? '' : path).replace(/^\/+/, '');
-        var u = new URL(cleanPath, hfsBase);
-        if (u.pathname.slice(-1) !== '/') u.pathname += '/';
-        return u;
-    }
-
-    function baseName(s) {
-        var t = String(s == null ? '' : s).split(/[?#]/)[0];
-        var parts = t.split(/[\\/]/);
-        return parts[parts.length - 1] || '';
-    }
-
-    function extOf(name) {
-        var s = baseName(name);
-        var i = s.lastIndexOf('.');
-        return i < 0 ? '' : s.slice(i + 1).toLowerCase();
-    }
-
-    function decodeSeg(s) {
-        try { return decodeURIComponent(s); } catch (e) { return s; }
-    }
-
-    function decPath(p) {
-        return String(p || '').split('/').map(decodeSeg).join('/');
-    }
-
-    function isKnownFile(name) {
-        var e = extOf(name);
-        return !!e && FILE_EXTS.indexOf(e) !== -1;
-    }
-
-    function rememberMode(m) {
-        if (MODE === m) return;
-        MODE = m;
-        try { localStorage.setItem(MODE_KEY, m); } catch (e) {}
-        console.info('[HFS] 读取方式：' + m);
-    }
-
-    function emptyRes() { return { files: [], dirs: [] }; }
-
-    /* ---------------- DOM 解析 ---------------- */
-
-    function anchorsToDir(doc, baseHref, curPath, origin) {
-        var out = { files: [], dirs: [] };
-        var seenF = Object.create(null);
-        var seenD = Object.create(null);
-        var curNorm = normPath(curPath);
-
-        var as = doc.querySelectorAll('a[href]');
-
-        for (var i = 0; i < as.length; i++) {
-            var href = as[i].getAttribute('href');
-            if (!href || /^(#|javascript:|mailto:|tel:|data:)/i.test(href)) continue;
-
-            var u;
-            try { u = new URL(href, baseHref); } catch (e) { continue; }
-            if (origin && u.origin !== origin) continue;
-            if (u.pathname === '/') continue;
-
-            var last = baseName(u.pathname);
-
-            /* 关键：用「已知文件类型」判断，2.5 / v1.2 都算目录 */
-            var isDirLink = u.pathname.slice(-1) === '/' || (last && !isKnownFile(last));
-
-            if (isDirLink) {
-                var d = normPath(u.pathname);
-                if (d === curNorm || seenD[d]) continue;
-                seenD[d] = 1;
-                out.dirs.push(d);
-                continue;
-            }
-
-            var n = decodeSeg(last);
-            if (!n) continue;
-            if (seenF[u.href]) continue;
-            seenF[u.href] = 1;
-
-            out.files.push({
-                name: n,
-                path: u.pathname,
-                url: u.href,
-                ext: extOf(n)
-            });
-        }
-
-        return out;
-    }
-
-    /* ---------------- 方式一：解析 HTML ---------------- */
-
-    function listByHtml(path) {
-        var base = dirAbs(path);
-
-        return fetch(base.href, { cache: 'no-store', credentials: 'omit' })
-            .then(function (res) {
-                if (!res.ok) throw new Error('HTTP ' + res.status);
-                return res.text();
-            })
-            .then(function (html) {
-                var doc = new DOMParser().parseFromString(html, 'text/html');
-                return anchorsToDir(doc, base.href, base.pathname, base.origin);
-            });
-    }
-
-    /* ---------------- 方式二：iframe 渲染（限流） ---------------- */
-
-    var iframeActive = 0;
-    var iframeQueue = [];
-
-    function withIframeSlot(fn) {
-        return new Promise(function (resolve, reject) {
-            function run() {
-                iframeActive++;
-                fn().then(function (v) {
-                    iframeActive--;
-                    var nx = iframeQueue.shift();
-                    if (nx) nx();
-                    resolve(v);
-                }, function (e) {
-                    iframeActive--;
-                    var nx = iframeQueue.shift();
-                    if (nx) nx();
-                    reject(e);
-                });
-            }
-
-            if (iframeActive < MAX_IFRAME) run();
-            else iframeQueue.push(run);
-        });
-    }
-
-    function listByIframe(path) {
-        var base = dirAbs(path);
-
-        if (base.origin !== location.origin) {
-            return Promise.reject(new Error('跨源无法渲染'));
-        }
-        if (!document.body) {
-            return Promise.reject(new Error('无 body'));
-        }
-
-        return withIframeSlot(function () {
-            return new Promise(function (resolve, reject) {
-                var frame = document.createElement('iframe');
-                frame.setAttribute('aria-hidden', 'true');
-                frame.style.cssText =
-                    'position:fixed;left:-99999px;top:0;width:1200px;height:900px;' +
-                    'border:0;opacity:0;pointer-events:none';
-                frame.src = base.href;
-                document.body.appendChild(frame);
-
-                var start = Date.now();
-                var lastSig = '';
-                var stableAt = 0;
-                var done = false;
-                var best = null;
-
-                function stop(ok, data, msg) {
-                    if (done) return;
-                    done = true;
-                    try { frame.remove(); } catch (e) {}
-                    if (ok) resolve(data);
-                    else reject(new Error(msg || 'iframe 失败'));
-                }
-
-                (function tick() {
-                    var got = null;
-
-                    try {
-                        var doc = frame.contentDocument;
-                        if (doc) got = anchorsToDir(doc, base.href, base.pathname, base.origin);
-                    } catch (e) { got = null; }
-
-                    if (got === null) { stop(false, null, 'iframe 被拦截'); return; }
-
-                    var total = got.files.length + got.dirs.length;
-                    if (total > 0) best = got;
-
-                    var sig = got.files.length + '/' + got.dirs.length;
-                    if (sig !== lastSig) { lastSig = sig; stableAt = Date.now(); }
-
-                    if (got.files.length > 0 && Date.now() - stableAt > 350) {
-                        stop(true, got);
-                        return;
-                    }
-
-                    if (total > 0 && Date.now() - stableAt > 1000) {
-                        stop(true, got);
-                        return;
-                    }
-
-                    if (Date.now() - start > IFRAME_TIMEOUT) {
-                        if (best) stop(true, best);
-                        else stop(false, null, '渲染超时');
-                        return;
-                    }
-
-                    setTimeout(tick, 180);
-                })();
-            });
-        });
-    }
-
-    /* ---------------- 是否存在 ---------------- */
-
-    function checkExists(p) {
-        if (existsCache[p] !== undefined) return Promise.resolve(existsCache[p]);
-
-        var base = dirAbs(p);
-
-        return fetch(base.href, {
-            method: 'GET',
-            cache: 'no-store',
-            credentials: 'omit'
-        }).then(function (res) {
-            var ok = res.ok;
-            existsCache[p] = ok;
-            return ok;
-        }, function () {
-            existsCache[p] = false;
-            return false;
-        });
-    }
-
-    /* ---------------- 统一入口 ---------------- */
-
-    function runOne(mode, path) {
-        if (mode === 'iframe') return listByIframe(path);
-        return listByHtml(path);
-    }
-
-    function order() {
-        var base = ['html', 'iframe'];
-        if (MODE === 'html' || MODE === 'iframe') {
-            return [MODE].concat(base.filter(function (m) { return m !== MODE; }));
-        }
-        return base;
-    }
-
-    function tryModes(p) {
-        var modes = order();
-        var i = 0;
-
-        function next() {
-            if (i >= modes.length) {
-                return Promise.reject(new Error('所有读取方式都失败'));
-            }
-            var m = modes[i++];
-
-            return runOne(m, p).then(function (res) {
-                if (res.files.length || res.dirs.length) {
-                    rememberMode(m);
-                    return res;
-                }
-                return next();
-            }, function () {
-                return next();
-            });
-        }
-
-        return next();
-    }
-
-    function listDir(path) {
-        var p = normPath(path);
-
-        var hit = dirCache[p];
-        if (hit && Date.now() - hit.t < CACHE_TTL) return Promise.resolve(hit.res);
-
-        var miss = missCache[p];
-        if (miss && Date.now() - miss < MISS_TTL) return Promise.resolve(emptyRes());
-
-        if (inflight[p]) return inflight[p];
-
-        var pr = checkExists(p).then(function (ok) {
-            if (!ok) {
-                missCache[p] = Date.now();
-                return emptyRes();
-            }
-
-            return tryModes(p).then(function (res) {
-                if (res.files.length || res.dirs.length) {
-                    dirCache[p] = { t: Date.now(), res: res };
-                } else {
-                    missCache[p] = Date.now();
-                }
-                return res;
-            });
-        });
-
-        inflight[p] = pr;
-        pr.then(function () { delete inflight[p]; }, function () { delete inflight[p]; });
-
-        return pr;
-    }
-
-    function listNames(path) {
-        return listDir(path).then(function (res) {
-            return {
-                dirs: res.dirs.map(function (d) { return decodeSeg(baseName(d)); }),
-                dirPaths: res.dirs.slice(),
-                files: res.files.map(function (f) { return f.name; })
-            };
-        });
-    }
-
-    /* ---------------- 递归遍历 ---------------- */
-
-    function walk(seeds, opts) {
-        opts = opts || {};
-
-        var maxDepth = opts.maxDepth != null ? opts.maxDepth : 3;
-        var maxDirs = opts.maxDirs || 60;
-        var maxMs = opts.maxMs || 15000;
-        var conc = opts.concurrency || 4;
-        var acceptFile = opts.acceptFile || function () { return true; };
-        var skipDir = opts.skipDir || function () { return false; };
-        var inRoots = opts.inRoots || function () { return true; };
-        var onProgress = opts.onProgress || function () {};
-
-        var deadline = Date.now() + maxMs;
-
-        return new Promise(function (resolve) {
-            var queue = [];
-            var seenDir = Object.create(null);
-            var seenFile = Object.create(null);
-            var out = [];
-            var errors = [];
-            var done = 0;
-            var active = 0;
-            var finished = false;
-            var skipped = 0;
-
-            function push(path, depth) {
-                var key = normPath(path);
-                if (seenDir[key]) return;
-                if (Object.keys(seenDir).length >= maxDirs) { skipped++; return; }
-                seenDir[key] = 1;
-                queue.push({ path: key, depth: depth || 0 });
-            }
-
-            (seeds || []).forEach(function (s) { push(s.path, s.depth || 0); });
-
-            onProgress(0, Object.keys(seenDir).length);
-
-            function finish() {
-                if (finished) return;
-                finished = true;
-                resolve({
-                    files: out,
-                    errors: errors,
-                    dirs: Object.keys(seenDir).length,
-                    skipped: skipped
-                });
-            }
-
-            function pump() {
-                while (active < conc && queue.length) {
-                    if (Date.now() > deadline || done >= maxDirs) {
-                        skipped += queue.length;
-                        queue.length = 0;
-                        break;
-                    }
-
-                    (function (task) {
-                        active++;
-                        done++;
-
-                        listDir(task.path).then(function (res) {
-                            res.files.forEach(function (f) {
-                                if (!acceptFile(f)) return;
-                                if (seenFile[f.url]) return;
-                                seenFile[f.url] = 1;
-                                out.push(f);
-                            });
-
-                            if (task.depth < maxDepth) {
-                                res.dirs.forEach(function (d) {
-                                    if (skipDir(d)) return;
-                                    if (!inRoots(d)) return;
-                                    if (d === normPath(task.path)) return;
-                                    push(d, task.depth + 1);
-                                });
-                            }
-                        }, function (err) {
-                            errors.push(task.path + ' → ' + err.message);
-                        }).then(function () {
-                            active--;
-                            onProgress(done, done + queue.length + active);
-                            pump();
-                        });
-                    })(queue.shift());
-                }
-
-                if (active === 0 && queue.length === 0) finish();
-            }
-
-            pump();
-
-            setTimeout(function () {
-                if (!finished && active === 0) finish();
-            }, maxMs + 12000);
-        });
-    }
-
-    function clearCache() {
-        dirCache = Object.create(null);
-        missCache = Object.create(null);
-        inflight = Object.create(null);
-        existsCache = Object.create(null);
-    }
-
-    return {
-        listDir: listDir,
-        listNames: listNames,
-        walk: walk,
-        clearCache: clearCache,
-        normPath: normPath,
-        dirAbs: dirAbs,
-        baseName: baseName,
-        extOf: extOf,
-        decodeSeg: decodeSeg,
-        decPath: decPath,
-        isKnownFile: isKnownFile,
-        getMode: function () { return MODE; },
-        resetMode: function () {
-            MODE = null;
-            try { localStorage.removeItem(MODE_KEY); } catch (e) {}
-        }
-    };
+  'use strict';
+  var files = [], loaded = false, loading = null;
+  var INDEXES = ['./data/clips.json', './data/music.json', './data/wallpapers.json'];
+  function normPath(p) { p=String(p||'/'); if(p.charAt(0)!=='/')p='/'+p; return p.endsWith('/')?p:p+'/'; }
+  function decPath(p) { try{return decodeURI(String(p||''));}catch(e){return String(p||'');} }
+  function baseName(p) { return String(p||'').split(/[?#]/)[0].split('/').filter(Boolean).pop()||''; }
+  function extOf(p) { var n=baseName(p),i=n.lastIndexOf('.'); return i<0?'':n.slice(i+1).toLowerCase(); }
+  function addRows(data, fallbackDir, kind) {
+    var rows=Array.isArray(data)?data:(data&&Array.isArray(data.files)?data.files:[]);
+    rows.forEach(function(row){
+      if(typeof row==='string') row={url:row};
+      if(!row||typeof row!=='object')return;
+      var url=String(row.url||row.src||'').trim(); if(!url)return;
+      var path=String(row.path||'').trim();
+      var name=String(row.name||baseName(url));
+      if(!path) path=fallbackDir+name;
+      if(path.charAt(0)!=='/') path='/'+path;
+      var absUrl; try{absUrl=new URL(url,document.baseURI).href;}catch(e){return;}
+      files.push({name:name,path:path,url:absUrl,ext:extOf(name),kind:kind});
+    });
+  }
+  function load(){
+    if(loaded)return Promise.resolve(files); if(loading)return loading;
+    loading=Promise.all(INDEXES.map(function(url){return fetch(url,{cache:'no-cache'}).then(function(r){if(!r.ok)throw Error('HTTP '+r.status+' '+url);return r.json();});}))
+      .then(function(data){files=[];addRows(data[0],'/整活/情绪风/','clip');addRows(data[1],'/音乐/','music');addRows(data[2],'/壁纸/','wallpaper');loaded=true;return files;})
+      .catch(function(err){console.error('[GitHub Pages] 读取 data/*.json 失败：',err);throw err;});
+    return loading;
+  }
+  function listDir(path){var dir=normPath(path);return load().then(function(){var fs=[],ds=[],seen={};files.forEach(function(f){if(f.path.indexOf(dir)!==0)return;var rest=f.path.slice(dir.length);if(!rest)return;var bits=rest.split('/');if(bits.length===1)fs.push(f);else{var d=dir+bits[0]+'/';if(!seen[d]){seen[d]=1;ds.push(d);}}});return {files:fs,dirs:ds};});}
+  function walk(seeds,opts){opts=opts||{};return load().then(function(){var root=(seeds&&seeds[0]&&seeds[0].path)||'/';var found=files.filter(function(f){return f.path.indexOf(normPath(root))===0&&(!opts.acceptFile||opts.acceptFile(f));});return {files:found,errors:[],skipped:0};});}
+  function listNames(path){return listDir(path).then(function(r){return r.files.map(function(f){return f.name;}).concat(r.dirs.map(baseName));});}
+  return {normPath:normPath,decPath:decPath,extOf:extOf,baseName:baseName,decodeSeg:function(s){try{return decodeURIComponent(s);}catch(e){return s;}},dirAbs:function(p){return new URL(String(p||'./'),document.baseURI);},listDir:listDir,listNames:listNames,walk:walk,clearCache:function(){loaded=false;loading=null;files=[];},resetMode:function(){},getMode:function(){return 'GitHub Pages JSON 索引';}};
 })();
 </script>
 
@@ -1120,7 +676,7 @@ window.HFSScan = (function () {
         compressedDir: '/壁纸压缩/',
 
         exts: ['jpg', 'jpeg', 'png', 'webp', 'avif', 'gif', 'bmp', 'jfif'],
-        cacheKey: 'ybc_wall_list_v6',
+        cacheKey: 'ybc_wall_list_github_v1',
         freshMs: 30 * 60 * 1000,
         maxAgeMs: 6 * 60 * 60 * 1000,
         maxSubDirs: 12,
@@ -1385,7 +941,7 @@ window.HFSScan = (function () {
             if (!files.length) {
                 b.textContent = '扫描中…';
                 scanWallpapers().then(function (l) {
-                    useList(l, 'HFS 目录');
+                    useList(l, 'GitHub Pages 索引');
                     b.textContent = '🎲 随机换壁纸';
                 }, function (err) {
                     b.textContent = '没找到图片';
@@ -1422,7 +978,7 @@ window.HFSScan = (function () {
 
     function doScan() {
         scanWallpapers().then(function (list) {
-            useList(list, 'HFS 目录');
+            useList(list, 'GitHub Pages 索引');
         }).catch(function (err) {
             console.warn('[壁纸] 目录扫描失败：' + err.message);
 
@@ -1445,7 +1001,7 @@ window.HFSScan = (function () {
             rescan: function () {
                 try { localStorage.removeItem(CFG.cacheKey); } catch (e) {}
                 HFSScan.clearCache();
-                return scanWallpapers().then(function (l) { useList(l, 'HFS 目录'); });
+                return scanWallpapers().then(function (l) { useList(l, 'GitHub Pages 索引'); });
             },
             info: function () {
                 return {
@@ -1516,10 +1072,10 @@ window.HFSScan = (function () {
 'use strict';
 
 /* ============================================================
-   每日剪辑配置 —— E:\视频 是 HFS 根，所以 URL 用 /精彩/
+   每日剪辑配置 —— 从 GitHub Pages 的 JSON 索引读取
    ============================================================ */
 var CLIP = {
-    /* HFS 中的整活目录 */
+    /* GitHub 索引中的整活目录 */
     roots: ['/整活/'],
 
     /* 默认只收录「情绪风」；改成 [] 表示不限制一级分类 */
@@ -1541,7 +1097,7 @@ var CLIP = {
     onlyPlayable: false,
 
     /* 升级缓存版本，避免继续使用旧的 /精彩/ 视频列表 */
-    cacheKey: 'ybc_daily_clips_v11_zhenghuo',
+    cacheKey: 'ybc_daily_clips_github_v1',
     freshMs: 30 * 60 * 1000,
     maxAgeMs: 2 * 60 * 60 * 1000
 };
@@ -1550,10 +1106,10 @@ var CLIP = {
    服务器配置
    ============================================================ */
 var SERVER = {
-    fallbackJson: String(window.YBC_HFS_BASE_URL || '').replace(/\/+$/, '') + '/html/status.json',
+    fallbackJson: './data/status.json',
     refreshMs: 10000,
     errorRefreshMs: 15000,
-    timeoutMs: 8000
+    timeoutMs: 6000
 };
 
 function $(id) { return document.getElementById(id); }
@@ -1570,10 +1126,9 @@ function buildEndpoints() {
     var custom = window.YBC_SERVER_API;
     if (Array.isArray(custom)) custom.forEach(add); else add(custom);
 
-    /* HFS 上由 Python 定时写入的 JSON；跨域读取需要 HFS 允许 CORS */
+    /* 同源 JSON 优先，HTTPS 也能读 */
     add(SERVER.fallbackJson);
 
-    /* 不请求访问者自己的 127.0.0.1；自定义接口已在上方加入。 */
 
     return list;
 }
@@ -1584,7 +1139,7 @@ function mixedContentBlocked(url) {
 
     var host = '';
     try { host = new URL(url).hostname; } catch (e) { return true; }
-    return host !== '127.0.0.1' && host !== 'localhost';
+    return host !== '' && host !== '';
 }
 
 function fetchJSON(url) {
@@ -1776,10 +1331,11 @@ function startServerPanel() {
         }
 
         tip += '排查顺序：<br>'
-             + '① HFS 是否能从公网访问，且 HTTPS 证书被浏览器信任；<br>'
-             + '② HFS 是否允许 GitHub Pages 来源跨域读取（CORS）；<br>'
-             + '③ Python 查询程序是否运行，并持续更新 HFS 的 status.json；<br>'
-             + '④ 控制台执行 <b>YBC.server.test()</b> 查看请求结果。';
+             + '① Python 查询程序是否在运行；<br>'
+             + '② 直连 <code>http://127.0.0.1:8765/status</code> 能否出 JSON；<br>'
+             + '③ 接口是否带 <code>Access-Control-Allow-Origin</code>；<br>'
+             + '④ 防火墙是否放行 8765；<br>'
+             + '⑤ 控制台执行 <b>YBC.server.test()</b>。';
 
         emptyBox(tip);
         $('ybc-server-hint').textContent = '未接入 · 点右上 ⟳ 重试';
@@ -2370,7 +1926,7 @@ function buildInfoSection() {
 
     info.innerHTML = `
         <h2 class="ybc-heading">关于 YANGBUCO</h2>
-        <p class="ybc-subtitle">欢迎来到我的文件分享空间。上方保留 HFS 原有文件目录、文件信息和操作功能；这里是附加介绍区域，可以正常使用鼠标滚轮继续向下浏览。</p>
+        <p class="ybc-subtitle">欢迎来到我的个人主页。视频、音乐和壁纸由 GitHub Pages 仓库中的静态资源提供。</p>
 
         <h3 class="ybc-section-title">每日剪辑</h3>
         <div class="ybc-daily" id="ybc-daily-card" role="button" tabindex="0" aria-label="播放每日剪辑">
@@ -2389,7 +1945,7 @@ function buildInfoSection() {
         <h3 class="ybc-section-title">个人主页</h3>
         <div class="ybc-grid">
             <a class="ybc-card" href="https://space.bilibili.com/696599921" target="_blank" rel="noopener noreferrer">
-                <strong><img class="ybc-icon" src="./html/img/me.png" alt="">哔哩哔哩空间</strong>
+                <strong><img class="ybc-icon" src="./img/me.png" alt="">哔哩哔哩空间</strong>
                 <span>访问我的 B 站个人空间</span>
             </a>
         </div>
@@ -2397,23 +1953,23 @@ function buildInfoSection() {
         <h3 class="ybc-section-title">项目与资源</h3>
         <div class="ybc-grid">
             <a class="ybc-card" href="https://www.123865.com/s/ogsjVv-oZ2U3?=lzMA" target="_blank" rel="noopener noreferrer">
-                <strong><img class="ybc-icon" src="./html/img/FFSEP.png" alt="">OTTO 音效包</strong>
+                <strong><img class="ybc-icon" src="./img/FFSEP.png" alt="">OTTO 音效包</strong>
                 <span>提取码：lzma</span>
             </a>
             <a class="ybc-card" href="https://qun.qq.com/universal-share/share?ac=1&authKey=HkpPkWeLLpgKossnqZM%2Fmd0SdN1YbnOM6yOoespYK99ckYxYlix6A9yB%2BwHvx5SY&busi_data=eyJncm91cENvZGUiOiI3ODczOTA1MzAiLCJ0b2tlbiI6InNiS0NSaGxmbXVpdEVPd2Q0WHg3THZnMFNFS1FvcGtLTnJCSDBEZ1dXSGFtemtBYmlYcncxNk1IRVIwTVJvWGsiLCJ1aW4iOiIzNDcwODA5NDkzIn0%3D&data=7nhKH0U_yeyYy1SQWo8B35Z9ag6fYSPnxBtwflxULFZd-2dsIQcSOjwrNHn7AQ3Fte8_yLQJSi6IoM0-P9UzUg&svctype=4&tempid=h5_group_info" target="_blank" rel="noopener noreferrer">
-                <strong><img class="ybc-icon" src="./html/img/qq.png" alt="">QQ 聊天群</strong>
+                <strong><img class="ybc-icon" src="./img/qq.png" alt="">QQ 聊天群</strong>
                 <span>讨论有趣的事物</span>
             </a>
             <a class="ybc-card" href="https://vdse.bdstatic.com//192d9a98d782d9c74c96f09db9378d93.mp4" target="_blank" rel="noopener noreferrer">
-                <strong><img class="ybc-icon" src="./html/img/me2.png" alt="">颜色网站</strong>
+                <strong><img class="ybc-icon" src="./img/me2.png" alt="">颜色网站</strong>
                 <span>东尼意思</span>
             </a>
             <a class="ybc-card" href="https://www.123912.com/s/ogsjVv-mdsU3" target="_blank" rel="noopener noreferrer">
-                <strong><img class="ybc-icon" src="./html/img/FFSEP.png" alt="">Soundpad 下载</strong>
+                <strong><img class="ybc-icon" src="./img/FFSEP.png" alt="">Soundpad 下载</strong>
                 <span>整活文件</span>
             </a>
             <a class="ybc-card" href="https://scenepacks.com/" target="_blank" rel="noopener noreferrer">
-                <strong><img class="ybc-icon" src="./html/img/JC/bot.png" alt="">素材库</strong>
+                <strong><img class="ybc-icon" src="./img/JC/bot.png" alt="">素材库</strong>
                 <span>剪辑素材作品</span>
             </a>
         </div>
@@ -2428,7 +1984,7 @@ function buildInfoSection() {
                 <div class="ybc-s-ident">
                     <span class="ybc-dot"></span>
                     <div style="min-width:0">
-                        <div class="ybc-s-name" id="ybc-server-name">正在连接服务器…</div>
+                        <div class="ybc-s-name" id="ybc-server-name">静态状态 · 暂无实时数据</div>
                         <div class="ybc-s-sub">地狱已满 · No More Room in Hell</div>
                     </div>
                 </div>
@@ -2454,24 +2010,24 @@ function buildInfoSection() {
             <div class="ybc-bar"><i id="ybc-server-bar"></i></div>
             <div class="ybc-p-head">
                 <strong>在线玩家</strong>
-                <span class="ybc-p-note" id="ybc-players-note">正在获取…</span>
+                <span class="ybc-p-note" id="ybc-players-note">静态页面</span>
             </div>
             <div class="ybc-players" id="ybc-players">
-                <div class="ybc-empty">正在从查询接口获取玩家列表…</div>
+                <div class="ybc-empty">GitHub Pages 为静态托管，无法直接查询实时玩家列表。</div>
             </div>
             <div class="ybc-join-actions">
                 <button type="button" class="ybc-join-btn" id="ybc-copy-connect">⌁ 复制 connect 加入指令</button>
                 <button type="button" class="ybc-join-btn secondary" id="ybc-copy-ip">▣ 复制服务器 IP</button>
             </div>
-            <div class="ybc-join-address" id="ybc-join-address">服务器地址：等待查询接口返回…</div>
+            <div class="ybc-join-address" id="ybc-join-address">服务器地址：请在 data/status.json 中填写</div>
             <div class="ybc-s-foot">
-                <span>数据由新的 Python 查询程序提供</span>
+                <span>当前使用 GitHub 静态状态文件</span>
                 <span class="ybc-s-ep" id="ybc-server-ep"></span>
             </div>
         </div>
 
         <p class="ybc-subtitle" style="margin:12px 2px 0">
-            <b>查询程序介绍：</b>这是配套的 NMRiH Python 查询程序，通过 Source A2S 协议获取服务器状态与在线玩家列表，并定时更新数据；网页读取查询结果后展示地图、人数、玩家昵称和分数。服务器地址会随查询结果自动更新。
+            <b>状态说明：</b>本网站部署在 GitHub Pages，只能读取仓库中的静态文件，不能在网页托管环境中运行 Python 查询程序或直接获取实时玩家列表。
         </p>
 
         <!-- 贡献者名单：可以在这里修改姓名、身份和贡献内容 -->
@@ -2491,7 +2047,7 @@ function buildInfoSection() {
     <!-- mafu -->
     <div class="ybc-contrib-item">
         <div class="ybc-contrib-avatar">
-            <img src="./html/img/mafu.png" alt="mafu_CCCP">
+            <img src="./img/mafu.png" alt="mafu_CCCP">
         </div>
         <div class="ybc-contrib-info">
             <div class="ybc-contrib-name">mafu_CCCP</div>
@@ -2502,7 +2058,7 @@ function buildInfoSection() {
     <!-- 服主 -->
     <div class="ybc-contrib-item">
         <div class="ybc-contrib-avatar">
-            <img src="./html/img/me.png" alt="洋不葱">
+            <img src="./img/me.png" alt="洋不葱">
         </div>
         <div class="ybc-contrib-info">
             <div class="ybc-contrib-name">洋不葱</div>
@@ -2925,7 +2481,7 @@ if (document.readyState === 'loading') {
     ];
 
     var DIRS_KEY = 'ybc_music_dirs_v1';
-    var CACHE_KEY = 'ybc_music_list_v8';
+    var CACHE_KEY = 'ybc_music_list_github_v1';
     var FRESH_MS = 30 * 60 * 1000;
     var MAX_AGE_MS = 6 * 60 * 60 * 1000;
     var MAX_SUB_DIRS = 8;
