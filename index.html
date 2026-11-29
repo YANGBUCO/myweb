@@ -1,0 +1,3823 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>HFS 壁纸目录</title>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+
+html{
+    height:auto !important;
+    min-height:100% !important;
+    width:100%;
+    background:#0b0d11 !important;
+}
+body{
+    background:transparent !important;
+    background-image:none !important;
+    height:auto !important;
+    min-height:100vh;
+    min-height:100dvh;
+    width:100%;margin:0;padding:20px;
+    overflow-x:hidden !important;
+    overflow-y:auto !important;
+    -webkit-overflow-scrolling:touch;
+}
+
+/* ================= 壁纸层 ================= */
+#ybc-bg{
+    position:fixed;left:0;top:0;right:0;bottom:0;
+    z-index:-1;overflow:hidden;pointer-events:none;
+    background:linear-gradient(160deg,#1b2330 0%,#11151c 55%,#0b0d11 100%);
+}
+#ybc-bg .ybc-bg-layer{
+    position:absolute;left:0;top:0;right:0;bottom:0;
+    background-position:center center;background-repeat:no-repeat;
+    background-size:cover;background-color:#11151c;
+    opacity:0;transform:translateZ(0);
+    transition:opacity .7s ease;will-change:opacity;
+}
+#ybc-bg .ybc-bg-layer.is-on{opacity:1}
+#ybc-bg::after{
+    content:'';position:absolute;left:0;top:0;right:0;bottom:0;
+    background:linear-gradient(rgba(0,0,0,.35),rgba(0,0,0,.52));
+    pointer-events:none;
+}
+
+/* HFS 原始界面毛玻璃 */
+#hfs-frame,.hfs-container,#folder-stats,.panel,.navbar,
+[class*="container"],[class*="panel"],[class*="box"]{
+    background-color:rgba(0,0,0,.55) !important;
+    backdrop-filter:blur(10px);
+    -webkit-backdrop-filter:blur(10px);
+    border-radius:12px !important;
+    border:1px solid rgba(255,255,255,.15) !important;
+}
+
+body,td,th,a,span,div,p{color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+
+/* ================= 附加信息区 ================= */
+#ybc-extra-info{
+    --acc:#65d6a0;
+    --acc-soft:rgba(101,214,160,.16);
+    --line:rgba(255,255,255,.14);
+    position:relative;z-index:1;
+    width:min(1100px,100%);max-width:100%;
+    margin:28px auto 30px;padding:26px;
+    background:rgba(0,0,0,.62);
+    border:1px solid rgba(255,255,255,.18);
+    border-radius:16px;
+    backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+    box-shadow:0 12px 35px rgba(0,0,0,.25);
+    color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7);font-family:inherit;
+}
+#ybc-extra-info *{box-sizing:border-box}
+
+#ybc-extra-info .ybc-heading{margin:0 0 10px;font-size:24px;font-weight:700}
+#ybc-extra-info .ybc-subtitle{margin:0 0 22px;color:rgba(255,255,255,.78);line-height:1.8;font-size:14px}
+#ybc-extra-info .ybc-section-title{
+    margin:24px 0 12px;padding-left:10px;
+    border-left:3px solid rgba(255,255,255,.75);
+    font-size:17px;font-weight:650;
+}
+#ybc-extra-info .ybc-grid{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;
+}
+#ybc-extra-info .ybc-card{
+    display:block;min-height:82px;padding:16px;border-radius:12px;
+    background:rgba(255,255,255,.09);
+    border:1px solid rgba(255,255,255,.13);
+    color:#fff !important;text-decoration:none;
+    transition:transform .2s ease,background .2s ease,border-color .2s ease;
+}
+#ybc-extra-info .ybc-card:hover{
+    transform:translateY(-3px);background:rgba(255,255,255,.16);
+    border-color:rgba(255,255,255,.3);
+}
+#ybc-extra-info .ybc-card strong{display:flex;align-items:center;gap:9px;margin-bottom:7px;font-size:15px}
+#ybc-extra-info .ybc-icon{display:inline-block;width:24px;height:24px;flex:0 0 24px;object-fit:contain;border-radius:5px}
+#ybc-extra-info .ybc-card span{display:block;color:rgba(255,255,255,.72) !important;font-size:12px;line-height:1.6}
+#ybc-extra-info .ybc-footer{
+    margin-top:24px;padding-top:16px;
+    border-top:1px solid rgba(255,255,255,.15);
+    color:rgba(255,255,255,.6) !important;font-size:12px;text-align:center;
+}
+
+/* ================= 每日剪辑卡片 ================= */
+#ybc-extra-info .ybc-daily{
+    display:flex;align-items:center;gap:14px;
+    padding:15px 17px;border-radius:14px;cursor:pointer;
+    background:linear-gradient(120deg,rgba(101,214,160,.16),rgba(255,255,255,.05));
+    border:1px solid rgba(101,214,160,.28);
+    transition:transform .2s ease,background .2s ease,border-color .2s ease;
+    outline:0;
+}
+#ybc-extra-info .ybc-daily:hover,
+#ybc-extra-info .ybc-daily:focus-visible{
+    transform:translateY(-2px);
+    background:linear-gradient(120deg,rgba(101,214,160,.26),rgba(255,255,255,.09));
+    border-color:rgba(101,214,160,.52);
+}
+#ybc-extra-info .ybc-daily-play{
+    width:46px;height:46px;flex:0 0 46px;border-radius:50%;
+    display:grid;place-items:center;
+    font-size:16px;font-weight:700;padding-left:3px;
+    background:var(--acc);color:#10261c;
+    animation:ybcRing 2.4s ease-out infinite;
+}
+@keyframes ybcRing{
+    0%{box-shadow:0 0 0 0 rgba(101,214,160,.45)}
+    70%{box-shadow:0 0 0 14px rgba(101,214,160,0)}
+    100%{box-shadow:0 0 0 0 rgba(101,214,160,0)}
+}
+#ybc-extra-info .ybc-daily-info{flex:1;min-width:0}
+#ybc-extra-info .ybc-daily-info strong{display:block;font-size:15px;margin-bottom:4px}
+#ybc-extra-info .ybc-daily-info span{
+    display:block;font-size:12px;line-height:1.6;
+    color:rgba(255,255,255,.7) !important;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+#ybc-extra-info .ybc-daily-count{
+    flex:0 0 auto;font-size:11px;padding:4px 10px;border-radius:99px;white-space:nowrap;
+    background:rgba(0,0,0,.28);
+    border:1px solid rgba(255,255,255,.16);
+    color:rgba(255,255,255,.82) !important;
+}
+
+/* ================= LIVE 标记 ================= */
+#ybc-extra-info .ybc-title-live{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#ybc-extra-info .ybc-live{
+    font-size:10px;letter-spacing:.14em;font-weight:700;
+    padding:3px 8px;border-radius:99px;
+    background:var(--acc-soft);
+    border:1px solid rgba(101,214,160,.4);
+    color:#8ff0c3 !important;
+}
+#ybc-extra-info .ybc-live[hidden]{display:none}
+
+/* ================= 服务器卡片 ================= */
+#ybc-extra-info .ybc-server{
+    padding:18px;border-radius:14px;
+    background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.04));
+    border:1px solid var(--line);
+    box-shadow:0 10px 30px rgba(0,0,0,.22);
+}
+#ybc-extra-info .ybc-s-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+#ybc-extra-info .ybc-s-ident{display:flex;gap:11px;align-items:flex-start;min-width:0;flex:1 1 220px}
+#ybc-extra-info .ybc-dot{
+    width:10px;height:10px;flex:0 0 10px;margin-top:6px;border-radius:50%;
+    background:#8b93a1;transition:background .3s ease,box-shadow .3s ease;
+}
+#ybc-extra-info .ybc-server[data-state="online"] .ybc-dot{background:var(--acc);animation:ybcPulse 2s infinite}
+#ybc-extra-info .ybc-server[data-state="offline"] .ybc-dot{background:#f0b34a}
+#ybc-extra-info .ybc-server[data-state="error"] .ybc-dot{background:#f2637e}
+@keyframes ybcPulse{
+    0%{box-shadow:0 0 0 0 rgba(101,214,160,.5)}
+    70%{box-shadow:0 0 0 9px rgba(101,214,160,0)}
+    100%{box-shadow:0 0 0 0 rgba(101,214,160,0)}
+}
+#ybc-extra-info .ybc-s-name{font-size:16px;font-weight:650;line-height:1.4;overflow-wrap:anywhere}
+#ybc-extra-info .ybc-s-sub{margin-top:3px;font-size:11px;color:rgba(255,255,255,.55) !important}
+#ybc-extra-info .ybc-s-actions{display:flex;align-items:center;gap:9px;flex:0 0 auto}
+
+#ybc-extra-info .ybc-join-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+#ybc-extra-info .ybc-join-btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:7px;
+    min-height:36px;padding:8px 13px;border-radius:9px;
+    border:1px solid rgba(101,214,160,.35);
+    background:rgba(101,214,160,.13);color:#a5f2cd !important;
+    font-size:12px;font-weight:650;cursor:pointer;
+    transition:background .2s ease,transform .2s ease;
+}
+#ybc-extra-info .ybc-join-btn:hover{background:rgba(101,214,160,.23);transform:translateY(-1px)}
+#ybc-extra-info .ybc-join-btn.secondary{
+    background:rgba(255,255,255,.07);border-color:var(--line);color:#fff !important;
+}
+#ybc-extra-info .ybc-join-address{
+    margin-top:9px;font-size:11px;color:rgba(255,255,255,.58) !important;
+    overflow-wrap:anywhere;
+}
+
+/* ================= 贡献者面板 ================= */
+#ybc-extra-info .ybc-contributors{
+    margin-top:24px;padding:16px;border:1px solid var(--line);
+    border-radius:14px;background:rgba(255,255,255,.045);
+    transition:max-width .2s ease,width .2s ease;
+}
+#ybc-extra-info .ybc-contributors.is-mini{width:min(520px,100%);margin-left:auto;margin-right:auto}
+#ybc-extra-info .ybc-contrib-head{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+}
+#ybc-extra-info .ybc-contrib-title{font-size:16px;font-weight:700;min-width:0}
+#ybc-extra-info .ybc-contrib-tools{display:flex;gap:7px;flex:0 0 auto}
+#ybc-extra-info .ybc-contrib-tools button{
+    width:30px;height:30px;border-radius:8px;border:1px solid var(--line);
+    background:rgba(255,255,255,.08);color:#fff;cursor:pointer;font-size:14px;
+}
+#ybc-extra-info .ybc-contrib-tools button:hover{background:rgba(255,255,255,.18)}
+#ybc-extra-info .ybc-contrib-desc{
+    margin:10px 0 13px;font-size:12px;line-height:1.8;
+    color:rgba(255,255,255,.65) !important;
+}
+#ybc-extra-info .ybc-contrib-list{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:9px;
+}
+#ybc-extra-info .ybc-contrib-item{
+    display:flex;align-items:center;gap:10px;min-width:0;padding:11px;
+    border-radius:10px;background:rgba(255,255,255,.06);
+    border:1px solid rgba(255,255,255,.09);
+}
+#ybc-extra-info .ybc-contrib-avatar{
+    width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;
+    border-radius:10px;background:rgba(101,214,160,.15);
+    color:#9aebc2 !important;font-size:12px;font-weight:700;overflow:hidden;
+}
+#ybc-extra-info .ybc-contrib-avatar img{width:100%;height:100%;object-fit:cover}
+#ybc-extra-info .ybc-contrib-info{min-width:0}
+#ybc-extra-info .ybc-contrib-name{font-size:13px;font-weight:650;overflow-wrap:anywhere}
+#ybc-extra-info .ybc-contrib-role{margin-top:3px;font-size:11px;color:rgba(255,255,255,.58) !important;line-height:1.5}
+#ybc-extra-info .ybc-contributors.is-collapsed .ybc-contrib-body,
+#ybc-extra-info .ybc-contributors.is-mini .ybc-contrib-body{display:none}
+
+#ybc-extra-info .ybc-pill{
+    font-size:12px;padding:4px 11px;border-radius:99px;white-space:nowrap;
+    background:rgba(255,255,255,.1);
+    border:1px solid var(--line);
+    color:rgba(255,255,255,.85) !important;
+    transition:background .25s ease,color .25s ease,border-color .25s ease;
+}
+#ybc-extra-info .ybc-pill.is-online{background:var(--acc-soft);border-color:rgba(101,214,160,.42);color:#8ff0c3 !important}
+#ybc-extra-info .ybc-pill.is-offline{background:rgba(240,179,74,.16);border-color:rgba(240,179,74,.42);color:#ffd591 !important}
+#ybc-extra-info .ybc-pill.is-error{background:rgba(242,99,126,.16);border-color:rgba(242,99,126,.42);color:#ffb3c1 !important}
+
+#ybc-extra-info .ybc-icon-btn{
+    width:30px;height:30px;border-radius:9px;display:grid;place-items:center;
+    background:rgba(255,255,255,.08);border:1px solid var(--line);
+    color:#fff;font-size:15px;line-height:1;cursor:pointer;
+    transition:background .2s ease,transform .2s ease;
+}
+#ybc-extra-info .ybc-icon-btn:hover{background:rgba(255,255,255,.18)}
+#ybc-extra-info .ybc-icon-btn.is-busy{animation:ybcSpin .9s linear infinite}
+@keyframes ybcSpin{to{transform:rotate(360deg)}}
+
+#ybc-extra-info .ybc-stats{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));
+    gap:10px;margin:16px 0 0;
+}
+#ybc-extra-info .ybc-stat{
+    padding:11px 13px;border-radius:11px;
+    background:rgba(255,255,255,.055);
+    border:1px solid rgba(255,255,255,.09);
+    min-width:0;
+}
+#ybc-extra-info .ybc-stat-label{font-size:11px;letter-spacing:.06em;color:rgba(255,255,255,.55) !important}
+#ybc-extra-info .ybc-stat-value{margin-top:5px;font-size:17px;font-weight:650;line-height:1.3;overflow-wrap:anywhere}
+#ybc-extra-info .ybc-stat-value small{font-size:11px;font-weight:400;color:rgba(255,255,255,.55) !important}
+
+#ybc-extra-info .ybc-bar{height:6px;margin-top:12px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
+#ybc-extra-info .ybc-bar i{
+    display:block;height:100%;width:0;border-radius:99px;
+    background:linear-gradient(90deg,#65d6a0,#3ea97a);
+    transition:width .5s cubic-bezier(.4,0,.2,1);
+}
+
+#ybc-extra-info .ybc-p-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:18px 0 9px}
+#ybc-extra-info .ybc-p-head strong{font-size:13px}
+#ybc-extra-info .ybc-p-note{font-size:11px;color:rgba(255,255,255,.55) !important}
+
+#ybc-extra-info .ybc-players{
+    display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));
+    gap:8px;max-height:272px;overflow-y:auto;
+    scrollbar-width:thin;padding-right:2px;
+    -webkit-overflow-scrolling:touch;
+}
+#ybc-extra-info .ybc-players::-webkit-scrollbar{width:6px}
+#ybc-extra-info .ybc-players::-webkit-scrollbar-thumb{background:rgba(255,255,255,.22);border-radius:99px}
+
+#ybc-extra-info .ybc-player{
+    display:flex;align-items:center;gap:9px;
+    padding:9px 11px;border-radius:10px;min-width:0;
+    background:rgba(255,255,255,.055);
+    border:1px solid rgba(255,255,255,.075);
+    animation:ybcFadeIn .35s ease both;
+}
+@keyframes ybcFadeIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+
+#ybc-extra-info .ybc-avatar{
+    width:22px;height:22px;flex:0 0 22px;display:grid;place-items:center;
+    border-radius:7px;background:var(--acc-soft);color:#8ff0c3 !important;
+    font-size:11px;font-weight:700;
+}
+#ybc-extra-info .ybc-p-name{flex:1;min-width:0;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ybc-extra-info .ybc-p-score{font-size:11px;white-space:nowrap;color:rgba(255,255,255,.6) !important}
+
+#ybc-extra-info .ybc-empty{
+    grid-column:1/-1;padding:16px 14px;border-radius:10px;
+    background:rgba(255,255,255,.045);
+    border:1px dashed rgba(255,255,255,.16);
+    font-size:12px;line-height:1.9;
+    color:rgba(255,255,255,.72) !important;
+}
+#ybc-extra-info .ybc-empty b{color:#8ff0c3 !important}
+#ybc-extra-info .ybc-empty code{padding:1px 5px;border-radius:5px;background:rgba(255,255,255,.12);font-size:11px}
+
+#ybc-extra-info .ybc-s-foot{
+    display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;
+    margin-top:14px;padding-top:12px;
+    border-top:1px solid rgba(255,255,255,.1);
+    font-size:11px;color:rgba(255,255,255,.55) !important;
+}
+#ybc-extra-info .ybc-s-ep{max-width:100%;opacity:.72;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ================= 视频弹层 ================= */
+#ybc-daily-modal{
+    position:fixed;left:0;top:0;right:0;bottom:0;
+    z-index:2147483000;
+    display:none;align-items:center;justify-content:center;
+    padding:16px;
+}
+#ybc-daily-modal.is-open{display:flex}
+#ybc-daily-modal .ybc-m-bd{
+    position:absolute;left:0;top:0;right:0;bottom:0;
+    background:rgba(0,0,0,.74);
+    backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+}
+#ybc-daily-modal .ybc-m-box{
+    position:relative;width:min(960px,100%);max-height:94vh;
+    display:flex;flex-direction:column;
+    background:rgba(18,21,27,.94);
+    border:1px solid rgba(255,255,255,.16);
+    border-radius:16px;
+    box-shadow:0 30px 80px rgba(0,0,0,.6);
+    overflow:hidden;animation:ybcPop .22s ease-out;
+}
+@keyframes ybcPop{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:none}}
+#ybc-daily-modal .ybc-m-head{
+    display:flex;align-items:center;justify-content:space-between;
+    gap:10px;padding:11px 13px;
+    border-bottom:1px solid rgba(255,255,255,.1);color:#fff;
+}
+#ybc-daily-modal .ybc-m-title{
+    display:flex;align-items:center;gap:8px;font-size:14px;font-weight:650;
+    min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+#ybc-daily-modal .ybc-m-actions{display:flex;gap:8px;align-items:center;flex:0 0 auto}
+#ybc-daily-modal button{
+    border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);
+    color:#fff;border-radius:9px;padding:6px 11px;font-size:12px;
+    cursor:pointer;font-family:inherit;transition:background .2s ease;
+    -webkit-tap-highlight-color:transparent;
+}
+#ybc-daily-modal button:hover{background:rgba(255,255,255,.2)}
+#ybc-daily-modal .ybc-m-video{background:#000;display:flex;align-items:center;justify-content:center;min-height:160px}
+#ybc-daily-modal video{display:block;width:100%;max-height:72vh;background:#000;outline:0}
+#ybc-daily-modal .ybc-m-foot{
+    display:flex;justify-content:space-between;gap:12px;
+    padding:9px 13px;font-size:11px;color:rgba(255,255,255,.6);
+    border-top:1px solid rgba(255,255,255,.08);
+}
+#ybc-daily-modal .ybc-m-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ybc-daily-modal .ybc-m-status{flex:0 0 auto;color:#ffb3c1}
+
+/* ================= 悬浮窗音乐播放器（左下） ================= */
+#music-player{
+    --mp-acc:#65d6a0;
+    position:fixed;
+    left:22px;
+    bottom:22px;
+    width:360px;
+    min-width:196px;
+    max-width:calc(100vw - 24px);
+    z-index:999999;
+    background:rgba(18,21,27,.9);
+    border:1px solid rgba(255,255,255,.16);
+    border-radius:17px;
+    box-shadow:0 18px 45px rgba(0,0,0,.45);
+    backdrop-filter:blur(14px);
+    -webkit-backdrop-filter:blur(14px);
+    overflow:hidden;
+    font-size:14px;
+    color:#f2f3f5;
+    font-family:inherit;
+    text-shadow:none;
+}
+#music-player *{box-sizing:border-box}
+
+#music-player .mp-header{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:12px 14px;
+    background:rgba(255,255,255,.06);
+    cursor:pointer;user-select:none;
+    border-bottom:1px solid rgba(255,255,255,.07);
+}
+#music-player .mp-title{display:flex;align-items:center;gap:9px;font-weight:650;font-size:14px}
+#music-player .mp-logo{
+    width:28px;height:28px;border-radius:9px;
+    display:flex;align-items:center;justify-content:center;
+    background:rgba(101,214,160,.16);
+    color:var(--mp-acc);font-size:17px;
+}
+#music-player .mp-actions{display:flex;gap:10px;align-items:center}
+#music-player .mp-actions button{
+    border:0;background:none;color:#9298a6;cursor:pointer;
+    font-size:16px;line-height:1;padding:2px;
+    transition:color .2s ease;
+}
+#music-player .mp-actions button:hover{color:#fff}
+
+#music-player .mp-body{padding:13px}
+
+#music-player .mp-now{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+#music-player .mp-art{
+    width:56px;height:56px;flex:0 0 56px;border-radius:12px;
+    background:linear-gradient(135deg,#334c43,#202c37);
+    display:flex;align-items:center;justify-content:center;
+    font-size:24px;color:var(--mp-acc);
+}
+#music-player .mp-info{min-width:0;flex:1}
+#music-player .mp-song{
+    font-size:14px;font-weight:600;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+#music-player .mp-folder{margin-top:5px;color:#9298a6;font-size:11px}
+
+#music-player .mp-times{
+    display:flex;justify-content:space-between;
+    color:#9298a6;font-size:11px;margin-bottom:6px;
+}
+#music-player input[type="range"]{
+    width:100%;accent-color:var(--mp-acc);cursor:pointer;
+    height:16px;background:transparent;
+}
+
+#music-player .mp-controls{
+    display:flex;justify-content:center;align-items:center;
+    gap:18px;margin:14px 0;
+}
+#music-player .mp-btn{
+    border:0;background:none;color:#f2f3f5;
+    font-size:18px;cursor:pointer;padding:5px;line-height:1;
+    transition:color .2s ease,transform .15s ease;
+}
+#music-player .mp-btn:hover{transform:scale(1.08)}
+#music-player .mp-btn.is-active{color:var(--mp-acc)}
+#music-player .mp-play{
+    width:46px;height:46px;flex:0 0 46px;border:0;border-radius:50%;
+    background:var(--mp-acc);color:#14251c;
+    font-size:19px;cursor:pointer;line-height:1;
+    transition:filter .2s ease,transform .15s ease;
+    display:grid;place-items:center;
+}
+#music-player .mp-play:hover{filter:brightness(1.1);transform:scale(1.04)}
+
+#music-player .mp-vol{
+    display:flex;align-items:center;gap:9px;
+    color:#9298a6;font-size:12px;margin:10px 0 4px;
+}
+#music-player .mp-vol input{width:96px;flex:0 0 96px}
+
+#music-player .mp-list-head{
+    display:flex;justify-content:space-between;align-items:center;
+    margin:14px 0 9px;font-size:13px;font-weight:650;
+}
+#music-player .mp-count{color:#9298a6;font-size:11px;font-weight:400}
+
+#music-player .mp-tabs{
+    display:flex;gap:7px;overflow-x:auto;margin-bottom:9px;
+    scrollbar-width:none;
+}
+#music-player .mp-tabs::-webkit-scrollbar{display:none}
+#music-player .mp-tab{
+    border:1px solid rgba(255,255,255,.13);
+    border-radius:20px;padding:5px 11px;
+    color:#9298a6;background:transparent;cursor:pointer;
+    white-space:nowrap;font-size:11.5px;font-family:inherit;
+    transition:background .2s ease,color .2s ease,border-color .2s ease;
+}
+#music-player .mp-tab.is-active{
+    background:rgba(101,214,160,.16);
+    border-color:rgba(101,214,160,.32);
+    color:#8ff0c3;
+}
+
+#music-player .mp-list{
+    max-height:196px;overflow-y:auto;
+    scrollbar-width:thin;padding-right:2px;
+    -webkit-overflow-scrolling:touch;
+}
+#music-player .mp-list::-webkit-scrollbar{width:6px}
+#music-player .mp-list::-webkit-scrollbar-thumb{background:rgba(255,255,255,.22);border-radius:99px}
+
+#music-player .mp-item{
+    display:flex;align-items:center;gap:9px;
+    padding:8px 8px;border-radius:8px;cursor:pointer;
+    transition:background .15s ease;
+}
+#music-player .mp-item:hover{background:rgba(255,255,255,.09)}
+#music-player .mp-item.is-playing{background:rgba(101,214,160,.12);color:#8ff0c3}
+#music-player .mp-idx{
+    width:18px;flex:0 0 18px;text-align:center;
+    color:#9298a6;font-size:11px;
+}
+#music-player .mp-item.is-playing .mp-idx{color:#8ff0c3}
+#music-player .mp-name{
+    flex:1;min-width:0;font-size:12.5px;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+#music-player .mp-tag{color:#9298a6;font-size:10.5px;flex:0 0 auto}
+
+#music-player .mp-empty{
+    padding:14px 10px;text-align:center;font-size:11.5px;
+    line-height:1.8;color:#9298a6;
+}
+
+#music-player .mp-foot{
+    display:flex;justify-content:space-between;align-items:center;gap:10px;
+    margin-top:11px;padding-top:10px;
+    border-top:1px solid rgba(255,255,255,.08);
+    color:#9298a6;font-size:11px;
+}
+#music-player .mp-foot button{
+    background:none;border:0;color:var(--mp-acc);
+    cursor:pointer;font-size:11.5px;font-family:inherit;
+    padding:2px 0;
+}
+#music-player .mp-status{
+    min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+
+#music-player.is-collapsed{width:196px}
+#music-player.is-collapsed .mp-body{display:none}
+#music-player.is-collapsed .mp-header{border-bottom:0}
+
+
+/* ================= FFSEP 桌面小伙伴 ================= */
+#ybc-desktop-pet{
+    position:fixed;z-index:999998;
+    width:108px;height:auto;max-height:190px;
+    object-fit:contain;pointer-events:auto;cursor:pointer;
+    user-select:none;-webkit-user-drag:none;
+    filter:drop-shadow(0 8px 14px rgba(0,0,0,.38));
+    transition:top .32s ease,left .32s ease,right .32s ease,
+               transform .32s ease,filter .2s ease;
+    will-change:top,left,right,transform;
+}
+#ybc-desktop-pet:hover{filter:drop-shadow(0 10px 18px rgba(0,0,0,.55)) brightness(1.06)}
+#ybc-desktop-pet.pet-right{right:-22px;left:auto;transform:scaleX(1)}
+#ybc-desktop-pet.pet-left{left:-22px;right:auto;transform:scaleX(-1)}
+#ybc-desktop-pet.pet-top{top:12vh;bottom:auto}
+#ybc-desktop-pet.pet-bottom{top:auto;bottom:12vh}
+#ybc-extra-info .ybc-clip-config{
+    display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;
+    margin-top:8px;font-size:11px;color:rgba(255,255,255,.55);
+}
+@media(max-width:600px){
+    #ybc-desktop-pet{width:78px;max-height:138px}
+    #ybc-desktop-pet.pet-right{right:-18px}
+    #ybc-desktop-pet.pet-left{left:-18px}
+    #ybc-desktop-pet.pet-top{top:16vh}
+    #ybc-desktop-pet.pet-bottom{bottom:16vh}
+}
+
+@media (max-width:768px){
+    body{padding:10px}
+    .bilibili-link{padding:1rem !important;font-size:1rem !important;max-width:100% !important;margin:0 auto 15px !important}
+    .wallpaper-btn{bottom:15px !important;right:15px !important;padding:10px 16px !important;font-size:12px !important}
+    #music-player{left:12px;bottom:66px;width:min(340px,calc(100vw - 24px))}
+}
+@media (max-width:600px){
+    #ybc-extra-info{padding:18px 14px;margin-top:18px}
+    #ybc-extra-info .ybc-heading{font-size:21px}
+    #ybc-extra-info .ybc-grid{grid-template-columns:1fr}
+    #ybc-extra-info .ybc-players{grid-template-columns:1fr;max-height:none}
+    #ybc-extra-info .ybc-stats{grid-template-columns:1fr 1fr}
+    #ybc-extra-info .ybc-daily{padding:13px 14px;gap:12px}
+    #ybc-extra-info .ybc-daily-play{width:40px;height:40px;flex:0 0 40px;font-size:14px}
+    #ybc-daily-modal{padding:0}
+    #ybc-daily-modal .ybc-m-box{border-radius:0;max-height:100vh;width:100%}
+    #ybc-daily-modal video{max-height:64vh}
+}
+@media (max-width:480px){
+    body{padding:8px}
+    .bilibili-link{padding:.8rem !important;font-size:.9rem !important;border-radius:20px !important}
+    .wallpaper-btn{bottom:10px !important;right:10px !important;padding:8px 14px !important;font-size:11px !important;border-radius:20px !important}
+    #music-player{left:8px;bottom:60px;width:calc(100vw - 16px)}
+}
+</style>
+</head>
+
+<body>
+
+<div id="ybc-bg" aria-hidden="true">
+    <div class="ybc-bg-layer" id="ybc-bg-a"></div>
+    <div class="ybc-bg-layer" id="ybc-bg-b"></div>
+</div>
+<img id="ybc-desktop-pet" class="pet-right pet-top"
+     src="./html/img/FFSEP.png" alt="FFSEP 桌面小伙伴"
+     title="鼠标碰到我就换个角落！" draggable="false">
+
+<!-- ============================================================
+     HFS 目录读取公共库
+     1) 先 GET 探测目录是否存在 —— 不存在立刻返回，不进 iframe
+     2) 有结果缓存 15 分钟，空结果缓存 3 分钟
+     3) 目录判定用「已知文件扩展名」，2.5 这类名字算目录
+     4) iframe 并发限 2
+     ============================================================ -->
+<script>
+/* ============================================================
+   GitHub Pages + HFS 混合部署配置
+   GitHub Pages 负责网页；HFS 继续提供壁纸、音乐、视频和状态 JSON。
+   重要：192.168.1.245 是局域网地址，仅同一局域网内可访问。
+   正式公开访问时，请将其改为可从公网访问、具有可信 HTTPS 证书的域名。
+   ============================================================ */
+window.YBC_HFS_BASE_URL = window.YBC_HFS_BASE_URL || 'https://192.168.1.245';
+
+/* 可选：如果 Python 状态接口有独立的公网 HTTPS 地址，在这里填写。
+   留空则读取 HFS 的 /html/status.json。 */
+window.YBC_SERVER_API = window.YBC_SERVER_API || '';
+
+window.HFSScan = (function () {
+    'use strict';
+
+    var MODE_KEY = 'hfs_read_mode';
+    var MODE = null;
+    try { MODE = localStorage.getItem(MODE_KEY) || null; } catch (e) { MODE = null; }
+
+    var dirCache = Object.create(null);      /* path -> { t, res } */
+    var missCache = Object.create(null);     /* path -> 时间戳 */
+    var inflight = Object.create(null);
+    var existsCache = Object.create(null);   /* path -> bool */
+
+    var CACHE_TTL = 15 * 60 * 1000;
+    var MISS_TTL  = 3 * 60 * 1000;
+    var IFRAME_TIMEOUT = 7000;
+    var MAX_IFRAME = 2;
+
+    var FILE_EXTS = [
+        'mp4','webm','ogv','ogg','m4v','mov','mkv','avi','flv','wmv','ts','m2ts','rmvb','3gp',
+        'mp3','wav','flac','aac','m4a','opus','wma','aiff','aif','weba',
+        'jpg','jpeg','png','webp','gif','bmp','avif','svg','ico','jfif',
+        'txt','nfo','srt','ass','ssa','vtt','json','xml','js','css','html','htm','php','md','log',
+        'zip','rar','7z','tar','gz','iso','exe','msi','bat','cmd','ps1','torrent','apk'
+    ];
+
+    /* ---------------- 路径工具 ---------------- */
+
+    function normPath(p) {
+        p = String(p == null ? '' : p).trim();
+        if (!p) return '/';
+        if (p.charAt(0) !== '/') p = '/' + p;
+        return p.slice(-1) === '/' ? p : p + '/';
+    }
+
+    function dirAbs(path) {
+        var hfsBase = String(window.YBC_HFS_BASE_URL || location.origin).replace(/\/+$/, '') + '/';
+        var cleanPath = String(path == null ? '' : path).replace(/^\/+/, '');
+        var u = new URL(cleanPath, hfsBase);
+        if (u.pathname.slice(-1) !== '/') u.pathname += '/';
+        return u;
+    }
+
+    function baseName(s) {
+        var t = String(s == null ? '' : s).split(/[?#]/)[0];
+        var parts = t.split(/[\\/]/);
+        return parts[parts.length - 1] || '';
+    }
+
+    function extOf(name) {
+        var s = baseName(name);
+        var i = s.lastIndexOf('.');
+        return i < 0 ? '' : s.slice(i + 1).toLowerCase();
+    }
+
+    function decodeSeg(s) {
+        try { return decodeURIComponent(s); } catch (e) { return s; }
+    }
+
+    function decPath(p) {
+        return String(p || '').split('/').map(decodeSeg).join('/');
+    }
+
+    function isKnownFile(name) {
+        var e = extOf(name);
+        return !!e && FILE_EXTS.indexOf(e) !== -1;
+    }
+
+    function rememberMode(m) {
+        if (MODE === m) return;
+        MODE = m;
+        try { localStorage.setItem(MODE_KEY, m); } catch (e) {}
+        console.info('[HFS] 读取方式：' + m);
+    }
+
+    function emptyRes() { return { files: [], dirs: [] }; }
+
+    /* ---------------- DOM 解析 ---------------- */
+
+    function anchorsToDir(doc, baseHref, curPath, origin) {
+        var out = { files: [], dirs: [] };
+        var seenF = Object.create(null);
+        var seenD = Object.create(null);
+        var curNorm = normPath(curPath);
+
+        var as = doc.querySelectorAll('a[href]');
+
+        for (var i = 0; i < as.length; i++) {
+            var href = as[i].getAttribute('href');
+            if (!href || /^(#|javascript:|mailto:|tel:|data:)/i.test(href)) continue;
+
+            var u;
+            try { u = new URL(href, baseHref); } catch (e) { continue; }
+            if (origin && u.origin !== origin) continue;
+            if (u.pathname === '/') continue;
+
+            var last = baseName(u.pathname);
+
+            /* 关键：用「已知文件类型」判断，2.5 / v1.2 都算目录 */
+            var isDirLink = u.pathname.slice(-1) === '/' || (last && !isKnownFile(last));
+
+            if (isDirLink) {
+                var d = normPath(u.pathname);
+                if (d === curNorm || seenD[d]) continue;
+                seenD[d] = 1;
+                out.dirs.push(d);
+                continue;
+            }
+
+            var n = decodeSeg(last);
+            if (!n) continue;
+            if (seenF[u.href]) continue;
+            seenF[u.href] = 1;
+
+            out.files.push({
+                name: n,
+                path: u.pathname,
+                url: u.href,
+                ext: extOf(n)
+            });
+        }
+
+        return out;
+    }
+
+    /* ---------------- 方式一：解析 HTML ---------------- */
+
+    function listByHtml(path) {
+        var base = dirAbs(path);
+
+        return fetch(base.href, { cache: 'no-store', credentials: 'omit' })
+            .then(function (res) {
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                return res.text();
+            })
+            .then(function (html) {
+                var doc = new DOMParser().parseFromString(html, 'text/html');
+                return anchorsToDir(doc, base.href, base.pathname, base.origin);
+            });
+    }
+
+    /* ---------------- 方式二：iframe 渲染（限流） ---------------- */
+
+    var iframeActive = 0;
+    var iframeQueue = [];
+
+    function withIframeSlot(fn) {
+        return new Promise(function (resolve, reject) {
+            function run() {
+                iframeActive++;
+                fn().then(function (v) {
+                    iframeActive--;
+                    var nx = iframeQueue.shift();
+                    if (nx) nx();
+                    resolve(v);
+                }, function (e) {
+                    iframeActive--;
+                    var nx = iframeQueue.shift();
+                    if (nx) nx();
+                    reject(e);
+                });
+            }
+
+            if (iframeActive < MAX_IFRAME) run();
+            else iframeQueue.push(run);
+        });
+    }
+
+    function listByIframe(path) {
+        var base = dirAbs(path);
+
+        if (base.origin !== location.origin) {
+            return Promise.reject(new Error('跨源无法渲染'));
+        }
+        if (!document.body) {
+            return Promise.reject(new Error('无 body'));
+        }
+
+        return withIframeSlot(function () {
+            return new Promise(function (resolve, reject) {
+                var frame = document.createElement('iframe');
+                frame.setAttribute('aria-hidden', 'true');
+                frame.style.cssText =
+                    'position:fixed;left:-99999px;top:0;width:1200px;height:900px;' +
+                    'border:0;opacity:0;pointer-events:none';
+                frame.src = base.href;
+                document.body.appendChild(frame);
+
+                var start = Date.now();
+                var lastSig = '';
+                var stableAt = 0;
+                var done = false;
+                var best = null;
+
+                function stop(ok, data, msg) {
+                    if (done) return;
+                    done = true;
+                    try { frame.remove(); } catch (e) {}
+                    if (ok) resolve(data);
+                    else reject(new Error(msg || 'iframe 失败'));
+                }
+
+                (function tick() {
+                    var got = null;
+
+                    try {
+                        var doc = frame.contentDocument;
+                        if (doc) got = anchorsToDir(doc, base.href, base.pathname, base.origin);
+                    } catch (e) { got = null; }
+
+                    if (got === null) { stop(false, null, 'iframe 被拦截'); return; }
+
+                    var total = got.files.length + got.dirs.length;
+                    if (total > 0) best = got;
+
+                    var sig = got.files.length + '/' + got.dirs.length;
+                    if (sig !== lastSig) { lastSig = sig; stableAt = Date.now(); }
+
+                    if (got.files.length > 0 && Date.now() - stableAt > 350) {
+                        stop(true, got);
+                        return;
+                    }
+
+                    if (total > 0 && Date.now() - stableAt > 1000) {
+                        stop(true, got);
+                        return;
+                    }
+
+                    if (Date.now() - start > IFRAME_TIMEOUT) {
+                        if (best) stop(true, best);
+                        else stop(false, null, '渲染超时');
+                        return;
+                    }
+
+                    setTimeout(tick, 180);
+                })();
+            });
+        });
+    }
+
+    /* ---------------- 是否存在 ---------------- */
+
+    function checkExists(p) {
+        if (existsCache[p] !== undefined) return Promise.resolve(existsCache[p]);
+
+        var base = dirAbs(p);
+
+        return fetch(base.href, {
+            method: 'GET',
+            cache: 'no-store',
+            credentials: 'omit'
+        }).then(function (res) {
+            var ok = res.ok;
+            existsCache[p] = ok;
+            return ok;
+        }, function () {
+            existsCache[p] = false;
+            return false;
+        });
+    }
+
+    /* ---------------- 统一入口 ---------------- */
+
+    function runOne(mode, path) {
+        if (mode === 'iframe') return listByIframe(path);
+        return listByHtml(path);
+    }
+
+    function order() {
+        var base = ['html', 'iframe'];
+        if (MODE === 'html' || MODE === 'iframe') {
+            return [MODE].concat(base.filter(function (m) { return m !== MODE; }));
+        }
+        return base;
+    }
+
+    function tryModes(p) {
+        var modes = order();
+        var i = 0;
+
+        function next() {
+            if (i >= modes.length) {
+                return Promise.reject(new Error('所有读取方式都失败'));
+            }
+            var m = modes[i++];
+
+            return runOne(m, p).then(function (res) {
+                if (res.files.length || res.dirs.length) {
+                    rememberMode(m);
+                    return res;
+                }
+                return next();
+            }, function () {
+                return next();
+            });
+        }
+
+        return next();
+    }
+
+    function listDir(path) {
+        var p = normPath(path);
+
+        var hit = dirCache[p];
+        if (hit && Date.now() - hit.t < CACHE_TTL) return Promise.resolve(hit.res);
+
+        var miss = missCache[p];
+        if (miss && Date.now() - miss < MISS_TTL) return Promise.resolve(emptyRes());
+
+        if (inflight[p]) return inflight[p];
+
+        var pr = checkExists(p).then(function (ok) {
+            if (!ok) {
+                missCache[p] = Date.now();
+                return emptyRes();
+            }
+
+            return tryModes(p).then(function (res) {
+                if (res.files.length || res.dirs.length) {
+                    dirCache[p] = { t: Date.now(), res: res };
+                } else {
+                    missCache[p] = Date.now();
+                }
+                return res;
+            });
+        });
+
+        inflight[p] = pr;
+        pr.then(function () { delete inflight[p]; }, function () { delete inflight[p]; });
+
+        return pr;
+    }
+
+    function listNames(path) {
+        return listDir(path).then(function (res) {
+            return {
+                dirs: res.dirs.map(function (d) { return decodeSeg(baseName(d)); }),
+                dirPaths: res.dirs.slice(),
+                files: res.files.map(function (f) { return f.name; })
+            };
+        });
+    }
+
+    /* ---------------- 递归遍历 ---------------- */
+
+    function walk(seeds, opts) {
+        opts = opts || {};
+
+        var maxDepth = opts.maxDepth != null ? opts.maxDepth : 3;
+        var maxDirs = opts.maxDirs || 60;
+        var maxMs = opts.maxMs || 15000;
+        var conc = opts.concurrency || 4;
+        var acceptFile = opts.acceptFile || function () { return true; };
+        var skipDir = opts.skipDir || function () { return false; };
+        var inRoots = opts.inRoots || function () { return true; };
+        var onProgress = opts.onProgress || function () {};
+
+        var deadline = Date.now() + maxMs;
+
+        return new Promise(function (resolve) {
+            var queue = [];
+            var seenDir = Object.create(null);
+            var seenFile = Object.create(null);
+            var out = [];
+            var errors = [];
+            var done = 0;
+            var active = 0;
+            var finished = false;
+            var skipped = 0;
+
+            function push(path, depth) {
+                var key = normPath(path);
+                if (seenDir[key]) return;
+                if (Object.keys(seenDir).length >= maxDirs) { skipped++; return; }
+                seenDir[key] = 1;
+                queue.push({ path: key, depth: depth || 0 });
+            }
+
+            (seeds || []).forEach(function (s) { push(s.path, s.depth || 0); });
+
+            onProgress(0, Object.keys(seenDir).length);
+
+            function finish() {
+                if (finished) return;
+                finished = true;
+                resolve({
+                    files: out,
+                    errors: errors,
+                    dirs: Object.keys(seenDir).length,
+                    skipped: skipped
+                });
+            }
+
+            function pump() {
+                while (active < conc && queue.length) {
+                    if (Date.now() > deadline || done >= maxDirs) {
+                        skipped += queue.length;
+                        queue.length = 0;
+                        break;
+                    }
+
+                    (function (task) {
+                        active++;
+                        done++;
+
+                        listDir(task.path).then(function (res) {
+                            res.files.forEach(function (f) {
+                                if (!acceptFile(f)) return;
+                                if (seenFile[f.url]) return;
+                                seenFile[f.url] = 1;
+                                out.push(f);
+                            });
+
+                            if (task.depth < maxDepth) {
+                                res.dirs.forEach(function (d) {
+                                    if (skipDir(d)) return;
+                                    if (!inRoots(d)) return;
+                                    if (d === normPath(task.path)) return;
+                                    push(d, task.depth + 1);
+                                });
+                            }
+                        }, function (err) {
+                            errors.push(task.path + ' → ' + err.message);
+                        }).then(function () {
+                            active--;
+                            onProgress(done, done + queue.length + active);
+                            pump();
+                        });
+                    })(queue.shift());
+                }
+
+                if (active === 0 && queue.length === 0) finish();
+            }
+
+            pump();
+
+            setTimeout(function () {
+                if (!finished && active === 0) finish();
+            }, maxMs + 12000);
+        });
+    }
+
+    function clearCache() {
+        dirCache = Object.create(null);
+        missCache = Object.create(null);
+        inflight = Object.create(null);
+        existsCache = Object.create(null);
+    }
+
+    return {
+        listDir: listDir,
+        listNames: listNames,
+        walk: walk,
+        clearCache: clearCache,
+        normPath: normPath,
+        dirAbs: dirAbs,
+        baseName: baseName,
+        extOf: extOf,
+        decodeSeg: decodeSeg,
+        decPath: decPath,
+        isKnownFile: isKnownFile,
+        getMode: function () { return MODE; },
+        resetMode: function () {
+            MODE = null;
+            try { localStorage.removeItem(MODE_KEY); } catch (e) {}
+        }
+    };
+})();
+</script>
+
+<!-- ============================================================
+     随机壁纸
+     ============================================================ -->
+<script>
+(function () {
+    'use strict';
+
+    var CFG = {
+        dir: '/壁纸/',
+        useCompressed: false,
+        compressedDir: '/壁纸压缩/',
+
+        exts: ['jpg', 'jpeg', 'png', 'webp', 'avif', 'gif', 'bmp', 'jfif'],
+        cacheKey: 'ybc_wall_list_v6',
+        freshMs: 30 * 60 * 1000,
+        maxAgeMs: 6 * 60 * 60 * 1000,
+        maxSubDirs: 12,
+        preloadTimeout: 18000
+    };
+
+    var files = [];
+    var pool = [];
+    var lastUrl = '';
+    var ready = false;
+    var compressedFails = 0;
+    var COMPRESSED_OFF = !CFG.useCompressed;
+    var warmTimer = null;
+    var retryTimer = null;
+
+    var layerA = document.getElementById('ybc-bg-a');
+    var layerB = document.getElementById('ybc-bg-b');
+    var front = 'a';
+
+    function isImageName(name) {
+        return CFG.exts.indexOf(HFSScan.extOf(name)) !== -1;
+    }
+
+    function pickImages(res) {
+        return res.files.filter(function (f) {
+            return isImageName(f.name);
+        }).map(function (f) {
+            return { name: f.name, url: f.url, path: f.path };
+        });
+    }
+
+    function paint(url) {
+        if (layerA && layerB) {
+            var back = (front === 'a') ? layerB : layerA;
+            var fore = (front === 'a') ? layerA : layerB;
+
+            back.style.backgroundImage = 'url("' + url + '")';
+            void back.offsetWidth;
+            back.classList.add('is-on');
+            fore.classList.remove('is-on');
+            front = (front === 'a') ? 'b' : 'a';
+        } else {
+            var root = document.documentElement;
+            root.style.backgroundImage =
+                'linear-gradient(rgba(0,0,0,.35),rgba(0,0,0,.52)),url("' + url + '")';
+            root.style.backgroundSize = 'cover';
+            root.style.backgroundPosition = 'center center';
+        }
+        lastUrl = url;
+    }
+
+    function preload(url) {
+        return new Promise(function (resolve) {
+            var img = new Image();
+            var settled = false;
+            var timer = setTimeout(function () { finish(false); }, CFG.preloadTimeout);
+
+            function finish(ok) {
+                if (settled) return;
+                settled = true;
+                clearTimeout(timer);
+                resolve(ok);
+            }
+
+            img.onload = function () {
+                if (typeof img.decode === 'function') {
+                    img.decode().then(function () { finish(true); }, function () { finish(true); });
+                } else {
+                    finish(true);
+                }
+            };
+            img.onerror = function () { finish(false); };
+            img.src = url;
+        });
+    }
+
+    function shuffle(arr) {
+        var a = arr.slice();
+        for (var i = a.length - 1; i > 0; i--) {
+            var j = Math.floor(Math.random() * (i + 1));
+            var t = a[i]; a[i] = a[j]; a[j] = t;
+        }
+        return a;
+    }
+
+    function pick() {
+        if (!files.length) return null;
+        if (!pool.length) pool = shuffle(files);
+
+        var item = pool.pop();
+        var guard = 0;
+
+        while (item && files.length > 1 && item.url === lastUrl && guard++ < 8) {
+            if (!pool.length) pool = shuffle(files);
+            item = pool.pop();
+        }
+        return item || files[0];
+    }
+
+    function candidates(item) {
+        var out = [];
+
+        if (!COMPRESSED_OFF) {
+            var stem = item.name.replace(/\.[^.]+$/, '');
+            out.push(CFG.compressedDir + encodeURIComponent(stem + '.webp'));
+            out.push(CFG.compressedDir + encodeURIComponent(item.name));
+        }
+
+        out.push(item.url);
+        return out;
+    }
+
+    function showRandom(attempt) {
+        attempt = attempt || 0;
+        if (!files.length || attempt > 3) return Promise.resolve(false);
+
+        var item = pick();
+        if (!item) return Promise.resolve(false);
+
+        var list = candidates(item);
+
+        function tryOne(i) {
+            if (i >= list.length) return showRandom(attempt + 1);
+
+            var url = list[i];
+
+            return preload(url).then(function (ok) {
+                if (ok) {
+                    paint(url);
+                    ready = true;
+                    warmup();
+                    return true;
+                }
+
+                if (url.indexOf(CFG.compressedDir) === 0) {
+                    compressedFails++;
+                    if (compressedFails >= 3 && !COMPRESSED_OFF) {
+                        COMPRESSED_OFF = true;
+                        console.info('[壁纸] 未找到压缩图，改用原图');
+                    }
+                }
+                return tryOne(i + 1);
+            });
+        }
+
+        return tryOne(0);
+    }
+
+    function warmup() {
+        if (document.hidden || files.length < 2) return;
+
+        clearTimeout(warmTimer);
+        warmTimer = setTimeout(function () {
+            var done = 0, tries = 0;
+
+            while (done < 2 && tries < 8) {
+                tries++;
+                var it = files[Math.floor(Math.random() * files.length)];
+                if (!it || it.url === lastUrl) continue;
+                preload(candidates(it)[0]);
+                done++;
+            }
+        }, 1500);
+    }
+
+    function saveCache(list) {
+        try {
+            localStorage.setItem(CFG.cacheKey, JSON.stringify({
+                t: Date.now(),
+                list: list.map(function (f) { return [f.name, f.url]; })
+            }));
+        } catch (e) {}
+    }
+
+    function loadCache() {
+        try {
+            var raw = localStorage.getItem(CFG.cacheKey);
+            if (!raw) return null;
+
+            var obj = JSON.parse(raw);
+            if (!obj || !obj.list || !obj.list.length) return null;
+
+            var age = Date.now() - (obj.t || 0);
+            if (age > CFG.maxAgeMs) return null;
+
+            return {
+                age: age,
+                list: obj.list.map(function (row) {
+                    return { name: row[0], url: row[1] };
+                })
+            };
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function useList(list, source) {
+        if (!list || !list.length) return;
+
+        files = list;
+        pool = [];
+        saveCache(files);
+
+        console.info('[壁纸] 共 ' + files.length + ' 张（来源：' + source + '）');
+        if (!ready) showRandom();
+    }
+
+    function scanWallpapers() {
+        return HFSScan.listDir(CFG.dir).then(function (res) {
+            var list = pickImages(res);
+            if (list.length) return list;
+
+            if (res.dirs.length) {
+                var subs = res.dirs.slice(0, CFG.maxSubDirs);
+                console.info('[壁纸] 顶层无图片，扫描 ' + subs.length + ' 个子目录');
+
+                return Promise.all(subs.map(function (d) {
+                    return HFSScan.listDir(d).then(function (r) {
+                        return pickImages(r);
+                    }, function () { return []; });
+                })).then(function (groups) {
+                    var out = [];
+                    groups.forEach(function (g) { out = out.concat(g); });
+                    if (!out.length) {
+                        throw new Error('目录和子目录都没有图片（顶层 '
+                            + res.files.length + ' 文件 / ' + res.dirs.length + ' 子目录）');
+                    }
+                    return out;
+                });
+            }
+
+            throw new Error('目录里没有图片（拿到 ' + res.files.length
+                + ' 文件 / ' + res.dirs.length + ' 子目录，检查 ' + CFG.dir + ' 是否存在）');
+        });
+    }
+
+    function bindButton() {
+        if (document.querySelector('.wallpaper-btn')) return;
+        if (!document.body) return;
+
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = '🎲 随机换壁纸';
+        b.className = 'wallpaper-btn';
+        b.style.cssText = 'position:fixed;bottom:20px;right:20px;z-index:9999;'
+            + 'background:rgba(0,0,0,.7);color:white;border:1px solid rgba(255,255,255,.3);'
+            + 'border-radius:25px;padding:12px 20px;cursor:pointer;font-size:14px;'
+            + 'backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);'
+            + 'box-shadow:0 4px 15px rgba(0,0,0,.3);transition:all .3s;'
+            + 'font-family:inherit;touch-action:manipulation;user-select:none;'
+            + '-webkit-tap-highlight-color:transparent';
+
+        b.onmouseover = function () {
+            this.style.transform = 'scale(1.05)';
+            this.style.background = 'rgba(0,0,0,.9)';
+        };
+        b.onmouseout = function () {
+            this.style.transform = 'scale(1)';
+            this.style.background = 'rgba(0,0,0,.7)';
+        };
+        b.onclick = function () {
+            if (!files.length) {
+                b.textContent = '扫描中…';
+                scanWallpapers().then(function (l) {
+                    useList(l, 'HFS 目录');
+                    b.textContent = '🎲 随机换壁纸';
+                }, function (err) {
+                    b.textContent = '没找到图片';
+                    console.warn('[壁纸] ' + err.message);
+                });
+                return;
+            }
+            b.style.opacity = '.6';
+            showRandom().then(function () { b.style.opacity = '1'; });
+        };
+
+        document.body.appendChild(b);
+    }
+
+    function boot() {
+        bindButton();
+
+        var cached = loadCache();
+
+        if (cached) {
+            files = cached.list;
+            showRandom();
+
+            if (cached.age < CFG.freshMs) {
+                console.info('[壁纸] 使用缓存 ' + files.length + ' 张');
+                exposeApi();
+                return;
+            }
+        }
+
+        doScan();
+        exposeApi();
+    }
+
+    function doScan() {
+        scanWallpapers().then(function (list) {
+            useList(list, 'HFS 目录');
+        }).catch(function (err) {
+            console.warn('[壁纸] 目录扫描失败：' + err.message);
+
+            if (!files.length) {
+                document.documentElement.style.backgroundImage =
+                    'linear-gradient(160deg,#1b2330,#11151c 60%,#0b0d11)';
+
+                clearTimeout(retryTimer);
+                retryTimer = setTimeout(function () {
+                    if (!files.length) doScan();
+                }, 8000);
+            }
+        });
+    }
+
+    function exposeApi() {
+        window.YBC = window.YBC || {};
+        window.YBC.wall = {
+            refresh: function () { ready = false; return showRandom(); },
+            rescan: function () {
+                try { localStorage.removeItem(CFG.cacheKey); } catch (e) {}
+                HFSScan.clearCache();
+                return scanWallpapers().then(function (l) { useList(l, 'HFS 目录'); });
+            },
+            info: function () {
+                return {
+                    数量: files.length,
+                    当前: lastUrl,
+                    目录: CFG.dir,
+                    读取方式: HFSScan.getMode()
+                };
+            }
+        };
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', boot, { once: true });
+    } else {
+        boot();
+    }
+})();
+</script>
+
+<!-- ============================================================
+     B 站入口
+     ============================================================ -->
+<script>
+(function () {
+    function addBili() {
+        if (document.querySelector('.bilibili-link')) return;
+        if (!document.body) return;
+
+        var a = document.createElement('a');
+        a.href = 'https://space.bilibili.com/696599921';
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.className = 'bilibili-link';
+        a.style.cssText = 'display:block;background:rgba(20,24,30,.55);'
+            + 'backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);'
+            + 'border-radius:28px;box-shadow:0 18px 35px rgba(0,0,0,.35);'
+            + 'padding:1.2rem;max-width:600px;margin:0 auto 20px;'
+            + 'text-align:center;text-decoration:none;color:rgba(255,255,255,.92);'
+            + 'font-size:1.2rem;font-weight:600;border:1px solid rgba(255,255,255,.15);'
+            + 'transition:all .3s';
+        a.textContent = '💻 点击访问我的B站空间';
+        a.onmouseover = function () {
+            this.style.transform = 'scale(1.05)';
+            this.style.background = 'rgba(20,24,30,.75)';
+        };
+        a.onmouseout = function () {
+            this.style.transform = 'scale(1)';
+            this.style.background = 'rgba(20,24,30,.55)';
+        };
+
+        document.body.insertBefore(a, document.body.firstChild);
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', addBili, { once: true });
+    } else {
+        addBili();
+    }
+})();
+</script>
+
+<!-- ============================================================
+     关于 YBC + 每日剪辑 + 服务器玩家
+     ============================================================ -->
+<script>
+(function () {
+'use strict';
+
+/* ============================================================
+   每日剪辑配置 —— E:\视频 是 HFS 根，所以 URL 用 /精彩/
+   ============================================================ */
+var CLIP = {
+    /* HFS 中的整活目录 */
+    roots: ['/整活/'],
+
+    /* 默认只收录「情绪风」；改成 [] 表示不限制一级分类 */
+    includeTopDirs: ['情绪风'],
+
+    /* 不想出现在每日剪辑里的目录名，可继续往这里添加 */
+    excludeDirs: [],
+
+    maxDepth: 10,
+    maxDirs: 500,
+    maxMs: 120000,
+    concurrency: 4,
+
+    skipDirs: ['backup', '备份', '待整理', 'temp', 'tmp',
+               '.git', 'node_modules', '$recycle', 'System Volume Information'],
+
+    videoExts: ['mp4','webm','ogv','ogg','m4v','mov','mkv','avi','flv','wmv','ts','m2ts','rmvb','3gp'],
+    playableExts: ['mp4','webm','ogv','ogg','m4v','mov'],
+    onlyPlayable: false,
+
+    /* 升级缓存版本，避免继续使用旧的 /精彩/ 视频列表 */
+    cacheKey: 'ybc_daily_clips_v11_zhenghuo',
+    freshMs: 30 * 60 * 1000,
+    maxAgeMs: 2 * 60 * 60 * 1000
+};
+
+/* ============================================================
+   服务器配置
+   ============================================================ */
+var SERVER = {
+    fallbackJson: String(window.YBC_HFS_BASE_URL || '').replace(/\/+$/, '') + '/html/status.json',
+    refreshMs: 10000,
+    errorRefreshMs: 15000,
+    timeoutMs: 8000
+};
+
+function $(id) { return document.getElementById(id); }
+function pad2(n) { return (n < 10 ? '0' : '') + n; }
+
+/* ============================================================
+   服务器面板
+   ============================================================ */
+
+function buildEndpoints() {
+    var list = [];
+    function add(u) { if (u && list.indexOf(u) === -1) list.push(u); }
+
+    var custom = window.YBC_SERVER_API;
+    if (Array.isArray(custom)) custom.forEach(add); else add(custom);
+
+    /* HFS 上由 Python 定时写入的 JSON；跨域读取需要 HFS 允许 CORS */
+    add(SERVER.fallbackJson);
+
+    /* 不请求访问者自己的 127.0.0.1；自定义接口已在上方加入。 */
+
+    return list;
+}
+
+function mixedContentBlocked(url) {
+    if (location.protocol !== 'https:') return false;
+    if (url.indexOf('http://') !== 0) return false;
+
+    var host = '';
+    try { host = new URL(url).hostname; } catch (e) { return true; }
+    return host !== '127.0.0.1' && host !== 'localhost';
+}
+
+function fetchJSON(url) {
+    var ctrl = (typeof AbortController === 'function') ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, SERVER.timeoutMs);
+
+    return fetch(url, {
+        cache: 'no-store',
+        credentials: 'omit',
+        signal: ctrl ? ctrl.signal : undefined
+    }).then(function (res) {
+        clearTimeout(timer);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+    }, function (err) {
+        clearTimeout(timer);
+        throw err;
+    });
+}
+
+function normalizeServer(raw) {
+    var d = (raw && typeof raw === 'object') ? raw : {};
+
+    var players = Array.isArray(d.players) ? d.players.map(function (p) {
+        return {
+            name: String(p.name != null ? p.name : (p.nick != null ? p.nick : '未知玩家')),
+            score: Number(p.score) || 0
+        };
+    }) : [];
+
+    return {
+        online: d.online === true,
+        name: d.name || d.server_name || 'NMRiH 服务器',
+        map: d.map || d.mapname || '-',
+        count: Number(d.player_count != null ? d.player_count : (d.numplayers != null ? d.numplayers : players.length)) || 0,
+        max: Number(d.max_players != null ? d.max_players : (d.maxplayers != null ? d.maxplayers : 0)) || 0,
+        players: players,
+        error: d.error || '',
+        address: String(d.address || d.server_address || '').trim()
+    };
+}
+
+function startServerPanel() {
+    var box = $('ybc-server');
+    if (!box || box.dataset.started === '1') return;
+    box.dataset.started = '1';
+
+    var pill = $('ybc-server-status');
+    var btn = $('ybc-server-refresh');
+
+    var endpoint = null, timerId = null, inflight = false, lastOkAt = 0, data = null;
+    var currentAddress = '';
+
+    function copyText(text) {
+        if (!text) {
+            $('ybc-server-hint').textContent = '暂时没有获取到服务器 IP';
+            return;
+        }
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(text).then(function () {
+                $('ybc-server-hint').textContent = '已复制：' + text;
+            }).catch(function () {
+                fallbackCopy(text);
+            });
+        } else {
+            fallbackCopy(text);
+        }
+    }
+
+    function fallbackCopy(text) {
+        var area = document.createElement('textarea');
+        area.value = text;
+        area.style.position = 'fixed';
+        area.style.opacity = '0';
+        document.body.appendChild(area);
+        area.select();
+        var ok = false;
+        try { ok = document.execCommand('copy'); } catch (e) {}
+        area.remove();
+        $('ybc-server-hint').textContent = ok ? ('已复制：' + text) : '复制失败，请手动复制服务器地址';
+    }
+
+    function setState(state, text) {
+        box.dataset.state = state;
+        pill.className = 'ybc-pill';
+        if (state === 'online') pill.classList.add('is-online');
+        else if (state === 'offline') pill.classList.add('is-offline');
+        else if (state === 'error') pill.classList.add('is-error');
+        pill.textContent = text;
+    }
+
+    function setBar(p) {
+        $('ybc-server-bar').style.width = Math.max(0, Math.min(100, p)) + '%';
+    }
+
+    function emptyBox(html) {
+        $('ybc-players').innerHTML = '<div class="ybc-empty">' + html + '</div>';
+    }
+
+    function initialOf(name) {
+        var s = String(name || '?').trim();
+        return s ? s.charAt(0).toUpperCase() : '?';
+    }
+
+    function relativeTime() {
+        if (!lastOkAt) return '-';
+        var sec = Math.round((Date.now() - lastOkAt) / 1000);
+        if (sec < 3) return '刚刚';
+        if (sec < 60) return sec + ' 秒前';
+        return Math.floor(sec / 60) + ' 分钟前';
+    }
+
+    function renderOnline(d) {
+        setState('online', '在线');
+        $('ybc-live').hidden = false;
+        $('ybc-server-name').textContent = d.name;
+        $('ybc-server-map').textContent = d.map;
+        $('ybc-server-count').innerHTML =
+            '<span>' + d.count + '</span><small>' + (d.max ? ' / ' + d.max : '') + '</small>';
+        setBar(d.max > 0 ? d.count / d.max * 100 : 0);
+        $('ybc-players-note').textContent =
+            d.players.length ? ('共 ' + d.players.length + ' 名玩家') : '当前无玩家';
+
+        var wrap = $('ybc-players');
+        wrap.innerHTML = '';
+
+        if (!d.players.length) {
+            emptyBox('服务器在线，但当前<b>没有玩家</b>在游戏中。');
+            return;
+        }
+
+        d.players.forEach(function (p, i) {
+            var item = document.createElement('div');
+            item.className = 'ybc-player';
+            item.style.animationDelay = Math.min(i * 25, 400) + 'ms';
+
+            var avatar = document.createElement('span');
+            avatar.className = 'ybc-avatar';
+            avatar.textContent = initialOf(p.name);
+
+            var name = document.createElement('span');
+            name.className = 'ybc-p-name';
+            name.textContent = p.name;
+            name.title = p.name;
+
+            var score = document.createElement('span');
+            score.className = 'ybc-p-score';
+            score.textContent = p.score + ' 分';
+
+            item.append(avatar, name, score);
+            wrap.appendChild(item);
+        });
+    }
+
+    function renderOffline(d) {
+        setState('offline', '离线');
+        $('ybc-live').hidden = true;
+        $('ybc-server-name').textContent = d.name || '游戏服务器';
+        $('ybc-server-map').textContent = '-';
+        $('ybc-server-count').innerHTML = '0<small> / -</small>';
+        setBar(0);
+        $('ybc-players-note').textContent = '0 名玩家';
+        emptyBox('查询接口正常，但<b>游戏服务器没有响应</b>。<br>'
+            + (d.error ? '服务器返回：' + d.error + '<br>' : '')
+            + '常见原因：服务器没开、端口被防火墙挡住、IP 写错。');
+        $('ybc-server-hint').textContent =
+            '接口可达，服务器离线 · 每 ' + (SERVER.errorRefreshMs / 1000) + ' 秒重试';
+    }
+
+    function renderError(err) {
+        setState('error', '连接失败');
+        $('ybc-live').hidden = true;
+        $('ybc-server-name').textContent = '尚未接入查询数据';
+        $('ybc-server-map').textContent = '-';
+        $('ybc-server-count').innerHTML = '-<small> / -</small>';
+        setBar(0);
+        $('ybc-players-note').textContent = '0 名玩家';
+
+        var tip = '';
+
+        if (location.protocol === 'https:') {
+            tip += '本页是 <b>HTTPS</b>，浏览器不允许它请求 '
+                 + '<code>http://…:8765</code>。<br>'
+                 + '解决办法：让 Python 把查询结果写成 HFS 里的 '
+                 + '<code>' + SERVER.fallbackJson + '</code>。<br><br>';
+        } else {
+            tip += '没读到 <code>' + SERVER.fallbackJson + '</code>，也没连上 '
+                 + '<code>:8765</code>。<br><br>';
+        }
+
+        tip += '排查顺序：<br>'
+             + '① HFS 是否能从公网访问，且 HTTPS 证书被浏览器信任；<br>'
+             + '② HFS 是否允许 GitHub Pages 来源跨域读取（CORS）；<br>'
+             + '③ Python 查询程序是否运行，并持续更新 HFS 的 status.json；<br>'
+             + '④ 控制台执行 <b>YBC.server.test()</b> 查看请求结果。';
+
+        emptyBox(tip);
+        $('ybc-server-hint').textContent = '未接入 · 点右上 ⟳ 重试';
+        $('ybc-server-ep').textContent = '';
+    }
+
+    function queryOnce() {
+        var endpoints = buildEndpoints();
+        var order2 = endpoint ? [endpoint].concat(endpoints) : endpoints;
+        var errors = [], tried = [];
+
+        function step(i) {
+            if (i >= order2.length) {
+                var e = new Error('所有地址都不可用');
+                e.detail = errors;
+                return Promise.reject(e);
+            }
+            var url = order2[i];
+            if (tried.indexOf(url) !== -1) return step(i + 1);
+            tried.push(url);
+
+            if (mixedContentBlocked(url)) {
+                errors.push(url + ' → HTTPS 页面不能请求 HTTP');
+                return step(i + 1);
+            }
+
+            return fetchJSON(url).then(function (json) {
+                return { raw: json, url: url };
+            }, function (err) {
+                errors.push(url + ' → '
+                    + ((err && err.name === 'AbortError') ? '请求超时'
+                        : (err && err.message ? err.message : '未知错误')));
+                return step(i + 1);
+            });
+        }
+        return step(0);
+    }
+
+    function schedule(ms) {
+        clearTimeout(timerId);
+        if (!box.isConnected) return;
+        timerId = setTimeout(function () { load(false); }, ms);
+    }
+
+    function load(manual) {
+        if (!box.isConnected || inflight) return;
+        inflight = true;
+        if (manual) btn.classList.add('is-busy');
+
+        queryOnce().then(function (result) {
+            endpoint = result.url;
+            data = normalizeServer(result.raw);
+            currentAddress = data.address || '';
+            var addressLabel = $('ybc-join-address');
+            if (addressLabel) addressLabel.textContent = '服务器地址：' + (currentAddress || '查询接口未返回地址');
+
+            $('ybc-server-ep').textContent = '接口：' + endpoint;
+            $('ybc-server-ep').title = endpoint;
+
+            if (data.online) {
+                lastOkAt = Date.now();
+                renderOnline(data);
+                $('ybc-server-hint').textContent =
+                    '最后更新：' + relativeTime() + ' · 每 ' + (SERVER.refreshMs / 1000) + ' 秒自动刷新';
+                schedule(SERVER.refreshMs);
+            } else {
+                renderOffline(data);
+                schedule(SERVER.errorRefreshMs);
+            }
+        }).catch(function (err) {
+            if (!box.dataset.warned) {
+                box.dataset.warned = '1';
+                console.warn('[NMRiH] 查询失败：' + err.message, err.detail || '');
+            }
+            renderError(err);
+            schedule(SERVER.errorRefreshMs);
+        }).then(function () {
+            inflight = false;
+            btn.classList.remove('is-busy');
+        });
+    }
+
+    btn.addEventListener('click', function () { clearTimeout(timerId); load(true); });
+
+    var copyIpBtn = $('ybc-copy-ip');
+    var copyConnectBtn = $('ybc-copy-connect');
+    if (copyIpBtn) copyIpBtn.addEventListener('click', function () {
+        copyText(currentAddress);
+    });
+    if (copyConnectBtn) copyConnectBtn.addEventListener('click', function () {
+        copyText(currentAddress ? ('connect ' + currentAddress) : '');
+    });
+
+    setInterval(function () {
+        if (!box.isConnected) return;
+        if (data && data.online && lastOkAt) {
+            $('ybc-server-hint').textContent =
+                '最后更新：' + relativeTime() + ' · 每 ' + (SERVER.refreshMs / 1000) + ' 秒自动刷新';
+        }
+    }, 1000);
+
+    document.addEventListener('visibilitychange', function () {
+        if (!box.isConnected) return;
+        clearTimeout(timerId);
+        if (!document.hidden) load(false);
+    });
+
+    $('ybc-server-hint').textContent = '正在连接查询接口…';
+    load(false);
+}
+
+/* ============================================================
+   每日剪辑状态
+   ============================================================ */
+var clips = {
+    files: [],
+    pool: [],
+    current: null,
+    root: null,
+    scanning: false,
+    error: '',
+    promise: null,
+    progress: { done: 0, total: 0 }
+};
+
+var clipModal = null, clipVideo = null, lastFocus = null;
+
+/* ============================================================
+   路径 / 名称工具
+   ============================================================ */
+
+function underRoot(p, root) {
+    return HFSScan.decPath(p).indexOf(HFSScan.decPath(root)) === 0;
+}
+
+function isVideoName(name) {
+    return CLIP.videoExts.indexOf(HFSScan.extOf(name)) !== -1;
+}
+
+function isPlayableName(name) {
+    return CLIP.playableExts.indexOf(HFSScan.extOf(name)) !== -1;
+}
+
+function rootsNorm() {
+    var out = [];
+    CLIP.roots.forEach(function (r) {
+        var n = HFSScan.normPath(r);
+        if (out.indexOf(n) === -1) out.push(n);
+    });
+    return out;
+}
+
+function relLabel(pathname, root) {
+    var p = HFSScan.decPath(pathname);
+    var r = HFSScan.decPath(root);
+
+    if (r && p.indexOf(r) === 0) p = p.slice(r.length);
+    p = p.replace(/^\/+/, '');
+
+    return p.split('/').filter(Boolean).join('/');
+}
+
+function shouldSkipDir(path) {
+    var decoded = HFSScan.decPath(path);
+    var low = decoded.toLowerCase();
+    var root = HFSScan.decPath(HFSScan.normPath(clips.root || rootsNorm()[0]));
+    var rel = decoded.indexOf(root) === 0 ? decoded.slice(root.length) : decoded;
+    var parts = rel.split('/').filter(Boolean);
+
+    for (var i = 0; i < CLIP.skipDirs.length; i++) {
+        if (parts.some(function (part) {
+            return part.toLowerCase() === String(CLIP.skipDirs[i]).toLowerCase();
+        })) return true;
+    }
+
+    for (var j = 0; j < (CLIP.excludeDirs || []).length; j++) {
+        if (parts.some(function (part) {
+            return part.toLowerCase() === String(CLIP.excludeDirs[j]).toLowerCase();
+        })) return true;
+    }
+
+    /* 默认只扫描允许的一级分类，例如「情绪风」 */
+    if (parts.length && CLIP.includeTopDirs && CLIP.includeTopDirs.length) {
+        if (CLIP.includeTopDirs.indexOf(parts[0]) === -1) return true;
+    }
+    return false;
+}
+
+function isClipInSelectedCategory(filePath, root) {
+    var p = HFSScan.decPath(filePath);
+    var r = HFSScan.decPath(HFSScan.normPath(root));
+    if (p.indexOf(r) !== 0) return false;
+    var rel = p.slice(r.length).replace(/^\/+/, '');
+    var parts = rel.split('/').filter(Boolean);
+    if (!parts.length) return false; // 不收录 /整活/ 根目录散落的视频
+
+    if (CLIP.includeTopDirs && CLIP.includeTopDirs.length &&
+        CLIP.includeTopDirs.indexOf(parts[0]) === -1) return false;
+
+    for (var i = 0; i < (CLIP.excludeDirs || []).length; i++) {
+        if (parts.some(function (part) {
+            return part.toLowerCase() === String(CLIP.excludeDirs[i]).toLowerCase();
+        })) return false;
+    }
+    return true;
+}
+
+function resolveRoot() {
+    var rs = rootsNorm();
+    var i = 0;
+
+    function next() {
+        if (i >= rs.length) return Promise.resolve(null);
+        var root = rs[i++];
+
+        return HFSScan.listDir(root).then(function (res) {
+            if (res.files.length || res.dirs.length) {
+                console.info('[每日剪辑] 使用根目录 ' + root
+                    + '（' + res.files.length + ' 文件 / ' + res.dirs.length + ' 目录）');
+                return root;
+            }
+            return next();
+        }, function () {
+            return next();
+        });
+    }
+
+    return next();
+}
+
+function makeSeeds(root) {
+    var seeds = [{ path: root, depth: 0 }];
+    var rootNorm = HFSScan.normPath(root);
+    var seen = Object.create(null);
+    seen[rootNorm] = 1;
+
+    (CLIP.extraDirs || []).forEach(function (d) {
+        var s = String(d).trim();
+        if (!s) return;
+
+        var abs = s.charAt(0) === '/'
+            ? HFSScan.normPath(s)
+            : HFSScan.normPath(rootNorm + s.replace(/^\/+/, ''));
+
+        if (seen[abs]) return;
+        seen[abs] = 1;
+        seeds.push({ path: abs, depth: 1 });
+    });
+
+    return seeds;
+}
+
+/* ============================================================
+   选片 / 卡片
+   ============================================================ */
+
+function shuffle(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+}
+
+function sortClips() {
+    clips.files.sort(function (a, b) {
+        return a.url < b.url ? -1 : (a.url > b.url ? 1 : 0);
+    });
+}
+
+function poolList() {
+    if (!CLIP.onlyPlayable) return clips.files;
+    var p = clips.files.filter(function (f) { return f.playable; });
+    return p.length ? p : clips.files;
+}
+
+function pickToday() {
+    var list = poolList();
+    if (!list.length) return null;
+
+    var d = new Date();
+    var seed = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+    var x = (seed ^ 0x5f3759df) >>> 0;
+    x = Math.imul ? (Math.imul(x, 2654435761) >>> 0) : ((x * 2654435761) >>> 0);
+
+    return list[x % list.length];
+}
+
+function pickRandomClip() {
+    var list = poolList();
+    if (!list.length) return null;
+    if (!clips.pool.length) clips.pool = shuffle(list);
+
+    var item = clips.pool.pop();
+    var guard = 0;
+
+    while (item && list.length > 1 && clips.current && item.url === clips.current.url && guard++ < 8) {
+        if (!clips.pool.length) clips.pool = shuffle(list);
+        item = clips.pool.pop();
+    }
+    return item || list[0];
+}
+
+function groupClips() {
+    var map = Object.create(null);
+    clips.files.forEach(function (f) {
+        var d = f.label.split('/').slice(0, -1).join('/') || '（根目录）';
+        map[d] = (map[d] || 0) + 1;
+    });
+    return map;
+}
+
+function updateClipCard() {
+    var count = $('ybc-daily-count');
+    var hint = $('ybc-daily-hint');
+
+    if (count) {
+        if (clips.scanning) {
+            count.textContent = '扫描 ' + clips.progress.done + ' 目录 · ' + clips.files.length + ' 个';
+        } else if (clips.files.length) {
+            count.textContent = clips.files.length + ' 个 · ' + Object.keys(groupClips()).length + ' 个目录';
+        } else {
+            count.textContent = clips.error ? '读取失败' : '暂无视频';
+        }
+    }
+
+    if (hint && clips.files.length && !clips.scanning) {
+        var t = pickToday();
+        hint.textContent = t ? ('今日：' + t.label + ' · 点击播放') : '点击播放';
+        hint.title = t ? t.label : '';
+    }
+}
+
+/* ============================================================
+   缓存
+   ============================================================ */
+
+function saveClipCache(list, root) {
+    try {
+        localStorage.setItem(CLIP.cacheKey, JSON.stringify({
+            t: Date.now(),
+            root: root,
+            list: list.map(function (f) { return [f.label, f.url, f.playable ? 1 : 0]; })
+        }));
+    } catch (e) {}
+}
+
+function loadClipCache() {
+    try {
+        var raw = localStorage.getItem(CLIP.cacheKey);
+        if (!raw) return null;
+
+        var obj = JSON.parse(raw);
+        if (!obj || !obj.list || !obj.list.length) return null;
+
+        var age = Date.now() - (obj.t || 0);
+        if (age > CLIP.maxAgeMs) return null;
+
+        clips.root = obj.root || null;
+
+        return {
+            age: age,
+            list: obj.list.map(function (row) {
+                var label = String(row[0]);
+                var name = label.split('/').pop();
+                return {
+                    name: name, label: label, url: row[1], size: 0,
+                    playable: row[2] ? true : isPlayableName(name)
+                };
+            })
+        };
+    } catch (e) {
+        return null;
+    }
+}
+
+/* ============================================================
+   扫描
+   ============================================================ */
+
+function scanClips(force) {
+    if (clips.promise && !force) return clips.promise;
+
+    clips.scanning = true;
+    clips.error = '';
+    updateClipCard();
+
+    clips.promise = resolveRoot().then(function (root) {
+        if (!root) throw new Error('所有根目录都读不到内容');
+
+        clips.root = root;
+        var rootNorm = HFSScan.normPath(root);
+        var seeds = makeSeeds(root);
+
+        console.info('[每日剪辑] 种子 ' + seeds.length + ' 个');
+
+        return HFSScan.walk(seeds, {
+            maxDepth: CLIP.maxDepth,
+            maxDirs: CLIP.maxDirs,
+            maxMs: CLIP.maxMs,
+            concurrency: CLIP.concurrency,
+            skipDir: shouldSkipDir,
+            inRoots: function (d) { return underRoot(d, rootNorm); },
+            acceptFile: function (f) { return isVideoName(f.name) && isClipInSelectedCategory(f.path, rootNorm); },
+            onProgress: function (done, total) {
+                clips.progress = { done: done, total: total };
+                updateClipCard();
+            }
+        }).then(function (res) {
+            if (!res.files.length) throw new Error('递归后 0 个视频');
+
+            clips.files = res.files.map(function (f) {
+                return {
+                    name: f.name,
+                    url: f.url,
+                    label: relLabel(f.path, rootNorm),
+                    size: 0,
+                    playable: isPlayableName(f.name)
+                };
+            });
+
+            sortClips();
+            clips.pool = [];
+            saveClipCache(clips.files, root);
+
+            console.info('[每日剪辑] 完成：' + clips.files.length + ' 个视频 · 根 ' + root);
+            var byDir = groupClips();
+            if (console.table) console.table(byDir); else console.log(byDir);
+
+            if (res.skipped) {
+                console.warn('[每日剪辑] 有 ' + res.skipped
+                    + ' 个目录因上限被跳过，可调大 maxDirs / maxMs');
+            }
+            if (res.errors.length) {
+                console.warn('[每日剪辑] ' + res.errors.length + ' 个目录失败：', res.errors);
+            }
+        });
+    }).catch(function (err) {
+        clips.error = '读取失败：' + err.message;
+        console.warn('[每日剪辑] ' + clips.error);
+    }).then(function () {
+        clips.scanning = false;
+        updateClipCard();
+        return clips.files;
+    });
+
+    return clips.promise;
+}
+
+/* ============================================================
+   弹层
+   ============================================================ */
+
+function buildClipModal() {
+    if (clipModal) return clipModal;
+
+    clipModal = document.createElement('div');
+    clipModal.id = 'ybc-daily-modal';
+    clipModal.setAttribute('role', 'dialog');
+    clipModal.setAttribute('aria-modal', 'true');
+
+    clipModal.innerHTML = ''
+        + '<div class="ybc-m-bd" data-close="1"></div>'
+        + '<div class="ybc-m-box">'
+        + '  <div class="ybc-m-head">'
+        + '    <div class="ybc-m-title">🎬 每日剪辑</div>'
+        + '    <div class="ybc-m-actions">'
+        + '      <button type="button" id="ybc-daily-next">🎲 换一个</button>'
+        + '      <button type="button" id="ybc-daily-source">↗ 原文件</button>'
+        + '      <button type="button" class="ybc-m-close" id="ybc-daily-close" aria-label="关闭">✕</button>'
+        + '    </div>'
+        + '  </div>'
+        + '  <div class="ybc-m-video"><video id="ybc-daily-video" controls playsinline preload="metadata"></video></div>'
+        + '  <div class="ybc-m-foot">'
+        + '    <span class="ybc-m-name" id="ybc-daily-name">-</span>'
+        + '    <span class="ybc-m-status" id="ybc-daily-status"></span>'
+        + '  </div>'
+        + '</div>';
+
+    document.body.appendChild(clipModal);
+    clipVideo = $('ybc-daily-video');
+
+    clipModal.addEventListener('click', function (e) {
+        if (e.target && e.target.getAttribute('data-close') === '1') closeClip();
+    });
+
+    $('ybc-daily-close').addEventListener('click', closeClip);
+
+    $('ybc-daily-next').addEventListener('click', function () {
+        if (clips.files.length) playClip(pickRandomClip());
+    });
+
+    $('ybc-daily-source').addEventListener('click', function () {
+        if (clips.current) window.open(clips.current.url, '_blank', 'noopener');
+    });
+
+    clipVideo.addEventListener('loadedmetadata', function () {
+        var s = clipVideo.duration;
+        if (!isFinite(s) || s <= 0) return;
+        $('ybc-daily-status').textContent =
+            Math.floor(s / 60) + ':' + pad2(Math.floor(s % 60))
+            + (clipVideo.videoWidth ? ' · ' + clipVideo.videoWidth + '×' + clipVideo.videoHeight : '');
+    });
+
+    clipVideo.addEventListener('error', function () {
+        if (!clips.current) return;
+        $('ybc-daily-status').textContent = '这个格式浏览器播不了，点右上「原文件」';
+    });
+
+    document.addEventListener('keydown', function (e) {
+        if (!clipModal.classList.contains('is-open')) return;
+        if (e.key === 'Escape') closeClip();
+        else if (e.key === 'ArrowRight' && clips.files.length) playClip(pickRandomClip());
+    });
+
+    return clipModal;
+}
+
+function setClipStatus(text) {
+    var node = $('ybc-daily-status');
+    if (node) node.textContent = text || '';
+}
+
+function playClip(item) {
+    if (!item) return;
+
+    buildClipModal();
+    clips.current = item;
+
+    $('ybc-daily-name').textContent = item.label || item.name;
+    $('ybc-daily-name').title = item.label || item.name;
+    setClipStatus(item.playable ? '' : '⚠ 该格式可能播不了，可点「原文件」');
+
+    clipVideo.src = item.url;
+    clipVideo.load();
+
+    var p = clipVideo.play();
+    if (p && typeof p.catch === 'function') {
+        p.catch(function () { setClipStatus('点一下播放按钮即可开始'); });
+    }
+}
+
+function openClip(forceRandom) {
+    buildClipModal();
+    lastFocus = document.activeElement;
+    clipModal.classList.add('is-open');
+    document.body.style.overflowY = 'hidden';
+
+    if (!clips.files.length) {
+        setClipStatus(clips.scanning ? '正在扫描目录…' : '正在读取目录…');
+
+        scanClips().then(function () {
+            if (!clips.files.length) {
+                setClipStatus(clips.error || '目录里还没有视频');
+                return;
+            }
+            playClip(pickToday());
+        });
+        return;
+    }
+
+    playClip(forceRandom ? pickRandomClip() : (clips.current || pickToday()));
+}
+
+function closeClip() {
+    if (!clipModal) return;
+
+    clipModal.classList.remove('is-open');
+    document.body.style.overflowY = '';
+
+    try { clipVideo.pause(); } catch (e) {}
+    clipVideo.removeAttribute('src');
+    try { clipVideo.load(); } catch (e) {}
+
+    if (lastFocus && lastFocus.focus) {
+        try { lastFocus.focus(); } catch (e) {}
+    }
+}
+
+/* ============================================================
+   区块结构
+   ============================================================ */
+
+function buildInfoSection() {
+    var info = document.createElement('section');
+    info.id = 'ybc-extra-info';
+
+    info.innerHTML = `
+        <h2 class="ybc-heading">关于 YANGBUCO</h2>
+        <p class="ybc-subtitle">欢迎来到我的文件分享空间。上方保留 HFS 原有文件目录、文件信息和操作功能；这里是附加介绍区域，可以正常使用鼠标滚轮继续向下浏览。</p>
+
+        <h3 class="ybc-section-title">每日剪辑</h3>
+        <div class="ybc-daily" id="ybc-daily-card" role="button" tabindex="0" aria-label="播放每日剪辑">
+            <div class="ybc-daily-play">▶</div>
+            <div class="ybc-daily-info">
+                <strong>今日剪辑</strong>
+                <span id="ybc-daily-hint">点击播放 · 默认只收录「情绪风」</span>
+            </div>
+            <div class="ybc-daily-count" id="ybc-daily-count">扫描中…</div>
+        </div>
+        <div class="ybc-clip-config">
+            <span>收录分类：情绪风</span>
+            <span>排除目录可在 CLIP.excludeDirs 中自定义</span>
+        </div>
+
+        <h3 class="ybc-section-title">个人主页</h3>
+        <div class="ybc-grid">
+            <a class="ybc-card" href="https://space.bilibili.com/696599921" target="_blank" rel="noopener noreferrer">
+                <strong><img class="ybc-icon" src="./html/img/me.png" alt="">哔哩哔哩空间</strong>
+                <span>访问我的 B 站个人空间</span>
+            </a>
+        </div>
+
+        <h3 class="ybc-section-title">项目与资源</h3>
+        <div class="ybc-grid">
+            <a class="ybc-card" href="https://www.123865.com/s/ogsjVv-oZ2U3?=lzMA" target="_blank" rel="noopener noreferrer">
+                <strong><img class="ybc-icon" src="./html/img/FFSEP.png" alt="">OTTO 音效包</strong>
+                <span>提取码：lzma</span>
+            </a>
+            <a class="ybc-card" href="https://qun.qq.com/universal-share/share?ac=1&authKey=HkpPkWeLLpgKossnqZM%2Fmd0SdN1YbnOM6yOoespYK99ckYxYlix6A9yB%2BwHvx5SY&busi_data=eyJncm91cENvZGUiOiI3ODczOTA1MzAiLCJ0b2tlbiI6InNiS0NSaGxmbXVpdEVPd2Q0WHg3THZnMFNFS1FvcGtLTnJCSDBEZ1dXSGFtemtBYmlYcncxNk1IRVIwTVJvWGsiLCJ1aW4iOiIzNDcwODA5NDkzIn0%3D&data=7nhKH0U_yeyYy1SQWo8B35Z9ag6fYSPnxBtwflxULFZd-2dsIQcSOjwrNHn7AQ3Fte8_yLQJSi6IoM0-P9UzUg&svctype=4&tempid=h5_group_info" target="_blank" rel="noopener noreferrer">
+                <strong><img class="ybc-icon" src="./html/img/qq.png" alt="">QQ 聊天群</strong>
+                <span>讨论有趣的事物</span>
+            </a>
+            <a class="ybc-card" href="https://vdse.bdstatic.com//192d9a98d782d9c74c96f09db9378d93.mp4" target="_blank" rel="noopener noreferrer">
+                <strong><img class="ybc-icon" src="./html/img/me2.png" alt="">颜色网站</strong>
+                <span>东尼意思</span>
+            </a>
+            <a class="ybc-card" href="https://www.123912.com/s/ogsjVv-mdsU3" target="_blank" rel="noopener noreferrer">
+                <strong><img class="ybc-icon" src="./html/img/FFSEP.png" alt="">Soundpad 下载</strong>
+                <span>整活文件</span>
+            </a>
+            <a class="ybc-card" href="https://scenepacks.com/" target="_blank" rel="noopener noreferrer">
+                <strong><img class="ybc-icon" src="./html/img/JC/bot.png" alt="">素材库</strong>
+                <span>剪辑素材作品</span>
+            </a>
+        </div>
+
+        <h3 class="ybc-section-title ybc-title-live">
+            地狱已满服务器玩家
+            <span class="ybc-live" id="ybc-live" hidden>LIVE</span>
+        </h3>
+
+        <div class="ybc-server" id="ybc-server" data-state="loading">
+            <div class="ybc-s-head">
+                <div class="ybc-s-ident">
+                    <span class="ybc-dot"></span>
+                    <div style="min-width:0">
+                        <div class="ybc-s-name" id="ybc-server-name">正在连接服务器…</div>
+                        <div class="ybc-s-sub">地狱已满 · No More Room in Hell</div>
+                    </div>
+                </div>
+                <div class="ybc-s-actions">
+                    <span class="ybc-pill" id="ybc-server-status">查询中</span>
+                    <button type="button" class="ybc-icon-btn" id="ybc-server-refresh" title="立即刷新">⟳</button>
+                </div>
+            </div>
+            <div class="ybc-stats">
+                <div class="ybc-stat">
+                    <div class="ybc-stat-label">当前地图</div>
+                    <div class="ybc-stat-value" id="ybc-server-map">-</div>
+                </div>
+                <div class="ybc-stat">
+                    <div class="ybc-stat-label">在线玩家</div>
+                    <div class="ybc-stat-value" id="ybc-server-count">-<small> / -</small></div>
+                </div>
+                <div class="ybc-stat">
+                    <div class="ybc-stat-label">刷新状态</div>
+                    <div class="ybc-stat-value" style="font-size:13px;font-weight:500" id="ybc-server-hint">准备查询…</div>
+                </div>
+            </div>
+            <div class="ybc-bar"><i id="ybc-server-bar"></i></div>
+            <div class="ybc-p-head">
+                <strong>在线玩家</strong>
+                <span class="ybc-p-note" id="ybc-players-note">正在获取…</span>
+            </div>
+            <div class="ybc-players" id="ybc-players">
+                <div class="ybc-empty">正在从查询接口获取玩家列表…</div>
+            </div>
+            <div class="ybc-join-actions">
+                <button type="button" class="ybc-join-btn" id="ybc-copy-connect">⌁ 复制 connect 加入指令</button>
+                <button type="button" class="ybc-join-btn secondary" id="ybc-copy-ip">▣ 复制服务器 IP</button>
+            </div>
+            <div class="ybc-join-address" id="ybc-join-address">服务器地址：等待查询接口返回…</div>
+            <div class="ybc-s-foot">
+                <span>数据由新的 Python 查询程序提供</span>
+                <span class="ybc-s-ep" id="ybc-server-ep"></span>
+            </div>
+        </div>
+
+        <p class="ybc-subtitle" style="margin:12px 2px 0">
+            <b>查询程序介绍：</b>这是配套的 NMRiH Python 查询程序，通过 Source A2S 协议获取服务器状态与在线玩家列表，并定时更新数据；网页读取查询结果后展示地图、人数、玩家昵称和分数。服务器地址会随查询结果自动更新。
+        </p>
+
+        <!-- 贡献者名单：可以在这里修改姓名、身份和贡献内容 -->
+        <div class="ybc-contributors" id="ybc-contributors">
+            <div class="ybc-contrib-head">
+                <div class="ybc-contrib-title">✦ 服务器贡献者</div>
+                <div class="ybc-contrib-tools">
+                    <button type="button" id="ybc-contrib-mini" title="缩小面板">□</button>
+                    <button type="button" id="ybc-contrib-collapse" title="折叠 / 展开">−</button>
+                </div>
+            </div>
+            <div class="ybc-contrib-body">
+                <p class="ybc-contrib-desc">
+                    感谢参与地狱已满服务器测试、管理协助、服主支持及问题反馈的朋友。以下名单可按实际贡献自行补充和修改。
+                </p>
+<div class="ybc-contrib-list">
+    <!-- mafu -->
+    <div class="ybc-contrib-item">
+        <div class="ybc-contrib-avatar">
+            <img src="./html/img/mafu.png" alt="mafu_CCCP">
+        </div>
+        <div class="ybc-contrib-info">
+            <div class="ybc-contrib-name">mafu_CCCP</div>
+            <div class="ybc-contrib-role">测试贡献 · 服务器插件测试协助</div>
+        </div>
+    </div>
+
+    <!-- 服主 -->
+    <div class="ybc-contrib-item">
+        <div class="ybc-contrib-avatar">
+            <img src="./html/img/me.png" alt="洋不葱">
+        </div>
+        <div class="ybc-contrib-info">
+            <div class="ybc-contrib-name">洋不葱</div>
+            <div class="ybc-contrib-role">服务器服主 · 服务器提供 · 插件编写</div>
+        </div>
+    </div>
+</div>
+                    <div class="ybc-contrib-item">
+                        <div class="ybc-contrib-avatar">管</div>
+                        <div class="ybc-contrib-info">
+                            <div class="ybc-contrib-name">服务器管理员（待编辑）</div>
+                            <div class="ybc-contrib-role">服务器管理 · 测试反馈</div>
+                        </div>
+                    </div>
+                    <div class="ybc-contrib-item">
+                        <div class="ybc-contrib-avatar">测</div>
+                        <div class="ybc-contrib-info">
+                            <div class="ybc-contrib-name">测试贡献者（待编辑）</div>
+                            <div class="ybc-contrib-role">参与游戏测试 · 问题反馈</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="ybc-footer">YBC · 感谢访问</div>
+    `;
+
+    return info;
+}
+
+/* ============================================================
+   挂载 + 看门狗
+   ============================================================ */
+
+function isScrollable(node) {
+    if (!node) return false;
+    var cs = window.getComputedStyle(node);
+    return /auto|scroll|overlay/.test(cs.overflowY)
+        && node.scrollHeight > node.clientHeight + 8;
+}
+
+function insideOurs(node) {
+    var p = node;
+    var guard = 0;
+
+    while (p && p !== document.body && guard++ < 40) {
+        if (p.id === 'music-player' || p.id === 'ybc-bg' ||
+            p.id === 'ybc-daily-modal' || p.id === 'ybc-extra-info') {
+            return true;
+        }
+        p = p.parentNode;
+    }
+    return false;
+}
+
+function findHost() {
+    var body = document.body;
+    if (!body) return document.documentElement;
+
+    /* 桌面端直接挂 body，避免插进播放器列表 */
+    if (window.innerWidth >= 768) return body;
+
+    if (isScrollable(body) || isScrollable(document.documentElement)) return body;
+
+    var best = null, bestArea = 0;
+    var nodes = body.querySelectorAll('*');
+
+    for (var i = 0; i < nodes.length; i++) {
+        var n = nodes[i];
+        if (n.nodeType !== 1) continue;
+        if (insideOurs(n)) continue;
+        if (!isScrollable(n)) continue;
+
+        var area = n.clientHeight * n.clientWidth;
+        if (area > bestArea) { bestArea = area; best = n; }
+    }
+
+    return best || body;
+}
+
+var mounting = false;
+var mountPending = null;
+
+function scheduleMount(delay) {
+    if (mountPending) return;
+    mountPending = setTimeout(function () {
+        mountPending = null;
+        mountInfo();
+    }, delay == null ? 250 : delay);
+}
+
+function nodeVisible(node) {
+    if (!node || !node.isConnected) return false;
+
+    if (node.offsetParent === null) {
+        var r = node.getBoundingClientRect();
+        if (r.width < 2 || r.height < 2) return false;
+    }
+    return true;
+}
+
+function bindContributorPanel() {
+    var panel = $('ybc-contributors');
+    if (!panel || panel.dataset.bound === '1') return;
+    panel.dataset.bound = '1';
+
+    var collapse = $('ybc-contrib-collapse');
+    var mini = $('ybc-contrib-mini');
+
+    if (collapse) collapse.addEventListener('click', function (event) {
+        event.stopPropagation();
+        panel.classList.remove('is-mini');
+        panel.classList.toggle('is-collapsed');
+        collapse.textContent = panel.classList.contains('is-collapsed') ? '+' : '−';
+        if (mini) mini.textContent = '□';
+    });
+
+    if (mini) mini.addEventListener('click', function (event) {
+        event.stopPropagation();
+        panel.classList.toggle('is-mini');
+        panel.classList.remove('is-collapsed');
+        mini.textContent = panel.classList.contains('is-mini') ? '▣' : '□';
+        if (collapse) collapse.textContent = '−';
+    });
+}
+
+function mountInfo() {
+    if (!document.body) return;
+    if (mounting) return;
+
+    mounting = true;
+
+    try {
+        var node = $('ybc-extra-info');
+
+        if (node && nodeVisible(node)) {
+            startServerPanel();
+            bindClipCard();
+            bindContributorPanel();
+            return;
+        }
+
+        var host = findHost();
+
+        if (!node) node = buildInfoSection();
+
+        if (node.parentNode !== host || !node.isConnected) {
+            host.appendChild(node);
+        }
+
+        startServerPanel();
+        bindClipCard();
+        bindContributorPanel();
+
+        if (!nodeVisible(node) && host !== document.body) {
+            document.body.appendChild(node);
+            startServerPanel();
+            bindClipCard();
+            bindContributorPanel();
+        }
+    } catch (e) {
+        console.warn('[YBC] 挂载失败：', e);
+    } finally {
+        mounting = false;
+    }
+}
+
+function bindClipCard() {
+    var card = $('ybc-daily-card');
+    if (!card || card.dataset.bound === '1') return;
+    card.dataset.bound = '1';
+
+    card.addEventListener('click', function () { openClip(false); });
+    card.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+            e.preventDefault();
+            openClip(false);
+        }
+    });
+
+    var cached = loadClipCache();
+    if (cached && cached.list.length) {
+        clips.files = cached.list;
+        sortClips();
+        console.info('[每日剪辑] 使用缓存 ' + clips.files.length + ' 个');
+
+        updateClipCard();
+
+        if (cached.age < CLIP.freshMs) return;
+    } else {
+        updateClipCard();
+    }
+
+    scanClips();
+}
+
+/* ============================================================
+   诊断
+   ============================================================ */
+
+function diag() {
+    var rs = rootsNorm();
+    console.log('%c[每日剪辑] 诊断', 'color:#65d6a0;font-weight:bold');
+    console.log('读取方式：' + HFSScan.getMode() + '｜深度 ' + CLIP.maxDepth
+        + '｜目录上限 ' + CLIP.maxDirs);
+
+    function eachRoot(idx) {
+        if (idx >= rs.length) return Promise.resolve();
+        var root = rs[idx];
+
+        console.log('%c--- 根：' + root + ' ---', 'color:#8ff0c3');
+
+        return HFSScan.listDir(root).then(function (res) {
+            console.log('文件 ' + res.files.length + ' 个｜子目录 ' + res.dirs.length + ' 个');
+            if (res.dirs.length && console.table) {
+                console.table(res.dirs.map(function (d, i) {
+                    return {
+                        序号: i + 1,
+                        目录: HFSScan.decPath(d),
+                        跳过: shouldSkipDir(d) ? '是' : ''
+                    };
+                }));
+            }
+        }, function (e) {
+            console.log('读取失败：' + e.message);
+        }).then(function () {
+            return eachRoot(idx + 1);
+        });
+    }
+
+    return eachRoot(0).then(function () {
+        var byDir = groupClips();
+        console.log('[当前已收录]', byDir);
+        if (console.table) console.table(byDir);
+
+        return {
+            根: rs,
+            按目录: byDir,
+            总数: clips.files.length,
+            方式: HFSScan.getMode(),
+            错误: clips.error || null
+        };
+    });
+}
+
+/* ============================================================
+   启动
+   ============================================================ */
+
+function boot() {
+    mountInfo();
+    setTimeout(mountInfo, 600);
+    setTimeout(mountInfo, 1800);
+    setTimeout(mountInfo, 3500);
+    window.addEventListener('load', function () { scheduleMount(200); });
+
+    if (document.body && typeof MutationObserver === 'function') {
+        var mo = new MutationObserver(function () {
+            var n = $('ybc-extra-info');
+            if (!n || !n.isConnected) scheduleMount(250);
+        });
+        mo.observe(document.body, { childList: true, subtree: true });
+    }
+
+    (function installWatchdog() {
+        var ticks = 0;
+
+        setInterval(function () {
+            ticks++;
+            var n = $('ybc-extra-info');
+
+            if (!n || !n.isConnected) {
+                scheduleMount(300);
+                return;
+            }
+
+            if (ticks < 60 && !nodeVisible(n)) scheduleMount(300);
+        }, 1000);
+
+        window.addEventListener('pageshow', function (e) {
+            if (e.persisted) scheduleMount(300);
+        });
+        window.addEventListener('focus', function () {
+            var n = $('ybc-extra-info');
+            if (!n || !n.isConnected) scheduleMount(300);
+        });
+        document.addEventListener('visibilitychange', function () {
+            if (!document.hidden) {
+                var n = $('ybc-extra-info');
+                if (!n || !n.isConnected) scheduleMount(300);
+            }
+        });
+    })();
+
+    window.YBC = window.YBC || {};
+    window.YBC.remount = mountInfo;
+
+    window.YBC.daily = {
+        open: function () { openClip(false); },
+        next: function () { openClip(true); },
+        close: closeClip,
+
+        rescan: function () {
+            try { localStorage.removeItem(CLIP.cacheKey); } catch (e) {}
+            HFSScan.clearCache();
+            HFSScan.resetMode();
+            return scanClips(true);
+        },
+
+        setRoots: function (list) {
+            if (!Array.isArray(list) || !list.length) return;
+            CLIP.roots = list;
+            try { localStorage.removeItem(CLIP.cacheKey); } catch (e) {}
+            HFSScan.clearCache();
+            return scanClips(true);
+        },
+
+        setDirs: function (list) {
+            if (!Array.isArray(list)) return;
+            CLIP.extraDirs = list;
+            try { localStorage.removeItem(CLIP.cacheKey); } catch (e) {}
+            HFSScan.clearCache();
+            return scanClips(true);
+        },
+
+        dirs: function (path) {
+            return HFSScan.listNames(path || rootsNorm()[0]).then(function (n) {
+                console.log(path || rootsNorm()[0], n);
+                return n;
+            });
+        },
+
+        diag: diag,
+
+        set: function (names) {
+            if (!Array.isArray(names) || !names.length) return;
+
+            var root = HFSScan.normPath(clips.root || rootsNorm()[0]);
+            var base = HFSScan.dirAbs(root).href;
+
+            clips.files = names.map(function (n) {
+                n = String(n);
+                var href = base + n.split('/').filter(Boolean).map(function (s) {
+                    return encodeURIComponent(HFSScan.decodeSeg(s));
+                }).join('/');
+
+                var nm = n.split('/').pop();
+                return { name: nm, label: n, url: href, size: 0, playable: isPlayableName(nm) };
+            });
+
+            sortClips();
+            clips.pool = [];
+            clips.error = '';
+            saveClipCache(clips.files, root);
+            updateClipCard();
+        },
+
+        list: function () { return clips.files.map(function (f) { return f.label; }); },
+
+        info: function () {
+            return {
+                根: clips.root || rootsNorm(),
+                总数: clips.files.length,
+                按目录: groupClips(),
+                扫描中: clips.scanning,
+                错误: clips.error || null,
+                读取方式: HFSScan.getMode()
+            };
+        }
+    };
+
+    window.YBC.server = {
+        refresh: function () { $('ybc-server-refresh').click(); },
+
+        test: function () {
+            var list = buildEndpoints();
+            console.log('%c[服务器] 逐个测试地址', 'color:#65d6a0;font-weight:bold');
+            console.log('页面协议：' + location.protocol);
+
+            return list.reduce(function (chain, url) {
+                return chain.then(function () {
+                    if (mixedContentBlocked(url)) {
+                        console.warn('× ' + url + ' → HTTPS 页面不能请求 HTTP');
+                        return null;
+                    }
+                    return fetchJSON(url).then(function (json) {
+                        console.log('√ ' + url, json);
+                        return null;
+                    }, function (e) {
+                        console.warn('× ' + url + ' → ' + e.message);
+                        return null;
+                    });
+                });
+            }, Promise.resolve());
+        }
+    };
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot, { once: true });
+} else {
+    boot();
+}
+
+})();
+</script>
+
+<!-- ============================================================
+     悬浮窗音乐播放器（左下角）
+     ============================================================ -->
+<script>
+(function () {
+    'use strict';
+
+    var DEFAULT_DIRS = [
+        { name: '根目录', path: '/音乐/' },
+        { name: '曼波', path: '/音乐/音mad/曼波/' },
+        { name: 'RICK', path: '/音乐/音mad/RICK/' }
+    ];
+
+    var DIRS_KEY = 'ybc_music_dirs_v1';
+    var CACHE_KEY = 'ybc_music_list_v8';
+    var FRESH_MS = 30 * 60 * 1000;
+    var MAX_AGE_MS = 6 * 60 * 60 * 1000;
+    var MAX_SUB_DIRS = 8;
+
+    var AUDIO_EXTS = ['mp3', 'wav', 'ogg', 'oga', 'm4a', 'aac', 'flac', 'opus', 'weba', 'aif', 'aiff'];
+
+    var MUSIC_DIRS = loadDirs();
+
+    var playerEl = null;
+    var audio = null;
+    var domBound = false;
+    var audioBound = false;
+
+    var allSongs = [];
+    var filteredSongs = [];
+    var currentIndex = -1;
+
+    var currentFilter = '全部';
+    var shuffleEnabled = false;
+    var repeatMode = 0;
+    var isSeeking = false;
+    var scanning = false;
+    var scanToken = 0;
+    var userToggled = false;
+
+    function $(id) { return document.getElementById(id); }
+    function q(sel) { return playerEl ? playerEl.querySelector(sel) : null; }
+
+    function formatTime(sec) {
+        if (!Number.isFinite(sec)) return '00:00';
+        var m = Math.floor(sec / 60);
+        var s = Math.floor(sec % 60);
+        return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+    }
+
+    function isAudioName(name) {
+        return AUDIO_EXTS.indexOf(HFSScan.extOf(name)) !== -1;
+    }
+
+    function pickAudio(res, folderName) {
+        return res.files.filter(function (f) {
+            return isAudioName(f.name);
+        }).map(function (f) {
+            return { name: f.name, url: f.url, folder: folderName };
+        });
+    }
+
+    /* ============ 目录配置 ============ */
+
+    function loadDirs() {
+        try {
+            var raw = localStorage.getItem(DIRS_KEY);
+            if (!raw) return DEFAULT_DIRS.slice();
+
+            var arr = JSON.parse(raw);
+            if (!Array.isArray(arr) || !arr.length) return DEFAULT_DIRS.slice();
+
+            return arr.filter(function (d) {
+                return d && typeof d.path === 'string' && d.path;
+            }).map(function (d) {
+                return { name: String(d.name || d.path), path: d.path };
+            });
+        } catch (e) {
+            return DEFAULT_DIRS.slice();
+        }
+    }
+
+    function saveDirs(list) {
+        MUSIC_DIRS = list;
+        try { localStorage.setItem(DIRS_KEY, JSON.stringify(list)); } catch (e) {}
+    }
+
+    /* ============ 模板 ============ */
+
+    function template() {
+        return ''
+            + '<div class="mp-header" id="mp-header">'
+            + '  <div class="mp-title"><span class="mp-logo">♫</span><span>YBC 音乐播放器</span></div>'
+            + '  <div class="mp-actions">'
+            + '    <button type="button" id="mp-rescan" title="重新扫描">⟳</button>'
+            + '    <button type="button" id="mp-collapse" title="收起">−</button>'
+            + '  </div>'
+            + '</div>'
+            + '<div class="mp-body">'
+            + '  <div class="mp-now">'
+            + '    <div class="mp-art">♫</div>'
+            + '    <div class="mp-info">'
+            + '      <div class="mp-song" id="mp-song">尚未播放</div>'
+            + '      <div class="mp-folder" id="mp-folder">点「全部播放」开始</div>'
+            + '    </div>'
+            + '  </div>'
+            + '  <div class="mp-times">'
+            + '    <span id="mp-cur">00:00</span>'
+            + '    <span id="mp-dur">00:00</span>'
+            + '  </div>'
+            + '  <input type="range" id="mp-progress" min="0" max="1000" value="0">'
+            + '  <div class="mp-controls">'
+            + '    <button type="button" class="mp-btn" id="mp-shuffle" title="随机播放">⤨</button>'
+            + '    <button type="button" class="mp-btn" id="mp-prev" title="上一首">◀</button>'
+            + '    <button type="button" class="mp-play" id="mp-play" title="播放">▶</button>'
+            + '    <button type="button" class="mp-btn" id="mp-next" title="下一首">▶</button>'
+            + '    <button type="button" class="mp-btn is-active" id="mp-repeat" title="列表循环">↻</button>'
+            + '  </div>'
+            + '  <div class="mp-vol">'
+            + '    <span>🔊</span>'
+            + '    <input type="range" id="mp-volume" min="0" max="100" value="70">'
+            + '    <span id="mp-vol-val">70%</span>'
+            + '  </div>'
+            + '  <div class="mp-list-head">'
+            + '    <span>播放列表</span>'
+            + '    <span class="mp-count" id="mp-count">0 首</span>'
+            + '  </div>'
+            + '  <div class="mp-tabs" id="mp-tabs"></div>'
+            + '  <div class="mp-list" id="mp-list">'
+            + '    <div class="mp-empty">正在扫描音乐目录…</div>'
+            + '  </div>'
+            + '  <div class="mp-foot">'
+            + '    <span class="mp-status" id="mp-status">准备就绪</span>'
+            + '    <button type="button" id="mp-playall">▶ 全部播放</button>'
+            + '  </div>'
+            + '</div>';
+    }
+
+    function fillPlayer() {
+        playerEl.innerHTML = template();
+        domBound = false;
+    }
+
+    function ensurePlayer() {
+        if (!document.body) return false;
+
+        if (!playerEl) {
+            playerEl = document.createElement('div');
+            playerEl.id = 'music-player';
+            fillPlayer();
+        }
+
+        /* 关键顺序：先进 DOM，再绑事件 */
+        if (!playerEl.isConnected) document.body.appendChild(playerEl);
+        if (!domBound) { bindDomEvents(); domBound = true; }
+
+        if (!audio) {
+            audio = document.createElement('audio');
+            audio.id = 'mp-audio';
+            audio.preload = 'metadata';
+            audio.volume = 0.7;
+        }
+
+        if (!audio.isConnected) document.body.appendChild(audio);
+        if (!audioBound) { bindAudioEvents(); audioBound = true; }
+
+        buildTabs();
+        updateRepeatButton();
+        updatePlayButton();
+
+        if (shuffleEnabled && q('#mp-shuffle')) q('#mp-shuffle').classList.add('is-active');
+
+        return true;
+    }
+
+    function ensurePlayerAsync() {
+        if (!document.body) { setTimeout(ensurePlayerAsync, 200); return; }
+        ensurePlayer();
+    }
+
+    function installWatchdog() {
+        setInterval(function () {
+            if (!document.body) return;
+
+            if (!playerEl) { ensurePlayer(); return; }
+
+            if (!playerEl.isConnected) {
+                document.body.appendChild(playerEl);
+                syncPlayerView();
+                return;
+            }
+
+            if (!playerEl.querySelector('#mp-list')) {
+                fillPlayer();
+                bindDomEvents();
+                domBound = true;
+                buildTabs();
+                syncPlayerView();
+            }
+
+            if (audio && !audio.isConnected) document.body.appendChild(audio);
+        }, 1500);
+    }
+
+    function syncPlayerView() {
+        try {
+            applyFilter();
+            updatePlayButton();
+            updateRepeatButton();
+            if (shuffleEnabled && q('#mp-shuffle')) q('#mp-shuffle').classList.add('is-active');
+        } catch (e) {}
+    }
+
+    /* ============ 缓存 ============ */
+
+    function saveCache() {
+        try {
+            localStorage.setItem(CACHE_KEY, JSON.stringify({
+                t: Date.now(),
+                dirs: MUSIC_DIRS.map(function (d) { return d.path; }),
+                list: allSongs.map(function (s) { return [s.name, s.url, s.folder]; })
+            }));
+        } catch (e) {}
+    }
+
+    function loadCache() {
+        try {
+            var raw = localStorage.getItem(CACHE_KEY);
+            if (!raw) return null;
+
+            var obj = JSON.parse(raw);
+            if (!obj || !obj.list || !obj.list.length) return null;
+
+            var age = Date.now() - (obj.t || 0);
+            if (age > MAX_AGE_MS) return null;
+
+            var nowDirs = MUSIC_DIRS.map(function (d) { return d.path; }).join('|');
+            if (obj.dirs && obj.dirs.join('|') !== nowDirs) return null;
+
+            return {
+                age: age,
+                list: obj.list.map(function (row) {
+                    return { name: row[0], url: row[1], folder: row[2] };
+                })
+            };
+        } catch (e) {
+            return null;
+        }
+    }
+
+    /* ============ 扫描 ============ */
+
+    function scanOneDir(dir) {
+        return HFSScan.listDir(dir.path).then(function (res) {
+            var songs = pickAudio(res, dir.name);
+            if (songs.length) return songs;
+
+            if (res.dirs.length) {
+                var subs = res.dirs.slice(0, MAX_SUB_DIRS);
+
+                return Promise.all(subs.map(function (d) {
+                    return HFSScan.listDir(d).then(function (r) {
+                        return pickAudio(r, dir.name);
+                    }, function () { return []; });
+                })).then(function (groups) {
+                    var out = [];
+                    groups.forEach(function (g) { out = out.concat(g); });
+                    return out;
+                });
+            }
+            return [];
+        }, function (err) {
+            console.warn('[音乐] ' + dir.path + ' 读取失败：' + err.message);
+            return [];
+        });
+    }
+
+    function scanMusic(manual) {
+        var token = ++scanToken;
+
+        if (manual) HFSScan.clearCache();
+
+        scanning = true;
+        setStatus('正在扫描音乐…');
+        renderList();
+
+        return Promise.all(MUSIC_DIRS.map(scanOneDir)).then(function (groups) {
+            if (token !== scanToken) return;
+
+            var out = [];
+            var seen = Object.create(null);
+
+            groups.forEach(function (g) {
+                g.forEach(function (s) {
+                    if (seen[s.url]) return;
+                    seen[s.url] = 1;
+                    out.push(s);
+                });
+            });
+
+            out.sort(function (a, b) {
+                return a.name.localeCompare(b.name, 'zh-CN', { numeric: true, sensitivity: 'base' });
+            });
+
+            scanning = false;
+
+            if (out.length) {
+                allSongs = out;
+                if (currentIndex >= allSongs.length) currentIndex = -1;
+                saveCache();
+                applyFilter();
+                setStatus('扫描完成，共 ' + allSongs.length + ' 首');
+                console.info('[音乐] 共 ' + allSongs.length + ' 首');
+                return;
+            }
+
+            if (allSongs.length) {
+                applyFilter();
+                setStatus('本次没读到音频，先显示上次的 ' + allSongs.length + ' 首');
+                return;
+            }
+
+            applyFilter();
+            setStatus('没找到音乐，控制台执行 YBC.music.find()');
+            reportMissing();
+        }).catch(function (err) {
+            if (token !== scanToken) return;
+            scanning = false;
+            setStatus('扫描失败：' + err.message);
+            renderList();
+        });
+    }
+
+    function reportMissing() {
+        console.warn('[音乐] 0 首。当前配置：');
+        MUSIC_DIRS.forEach(function (d) { console.warn('   ' + d.name + ' → ' + d.path); });
+
+        HFSScan.listNames('/').then(function (names) {
+            console.info('%c[音乐] HFS 根目录下的文件夹：', 'color:#65d6a0');
+            console.info(names.dirs.length ? names.dirs : '（读不到根目录）');
+            console.info('改正：YBC.music.setDirs(["/你的音乐目录/"])');
+            console.info('自动找：YBC.music.find()');
+        }, function () {
+            console.warn('[音乐] 也读不到 HFS 根目录，检查 HFS 是否运行');
+        });
+    }
+
+    /* ============ 渲染 ============ */
+
+    function buildTabs() {
+        var wrap = q('#mp-tabs');
+        if (!wrap) return;
+
+        wrap.innerHTML = '';
+
+        ['全部'].concat(MUSIC_DIRS.map(function (d) { return d.name; })).forEach(function (name) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'mp-tab' + (name === currentFilter ? ' is-active' : '');
+            b.dataset.filter = name;
+            b.textContent = name;
+
+            b.addEventListener('click', function () {
+                currentFilter = name;
+                updateTabs();
+                applyFilter();
+            });
+
+            wrap.appendChild(b);
+        });
+    }
+
+    function updateTabs() {
+        if (!playerEl) return;
+        var tabs = playerEl.querySelectorAll('#mp-tabs .mp-tab');
+        for (var i = 0; i < tabs.length; i++) {
+            tabs[i].classList.toggle('is-active', tabs[i].dataset.filter === currentFilter);
+        }
+    }
+
+    function applyFilter() {
+        if (currentFilter === '全部') {
+            filteredSongs = allSongs.slice();
+        } else {
+            filteredSongs = allSongs.filter(function (s) { return s.folder === currentFilter; });
+        }
+
+        var count = q('#mp-count');
+        if (count) count.textContent = filteredSongs.length + ' 首';
+
+        renderList();
+    }
+
+    function renderList() {
+        var wrap = q('#mp-list');
+        if (!wrap) return;
+
+        wrap.innerHTML = '';
+
+        if (scanning && !filteredSongs.length) {
+            var loading = document.createElement('div');
+            loading.className = 'mp-empty';
+            loading.textContent = '正在扫描音乐目录…';
+            wrap.appendChild(loading);
+            return;
+        }
+
+        if (!filteredSongs.length) {
+            var empty = document.createElement('div');
+            empty.className = 'mp-empty';
+            empty.textContent = allSongs.length
+                ? '这个分类还没有歌曲'
+                : '没有找到音频文件。控制台执行 YBC.music.find()';
+            wrap.appendChild(empty);
+            return;
+        }
+
+        filteredSongs.forEach(function (item, index) {
+            var row = document.createElement('div');
+            row.className = 'mp-item';
+
+            var playing =
+                currentIndex >= 0 &&
+                allSongs[currentIndex] &&
+                allSongs[currentIndex].url === item.url;
+
+            if (playing) row.classList.add('is-playing');
+
+            var idx = document.createElement('span');
+            idx.className = 'mp-idx';
+            idx.textContent = playing ? '♫' : (index + 1);
+
+            var name = document.createElement('span');
+            name.className = 'mp-name';
+            name.textContent = item.name;
+            name.title = item.name;
+
+            var tag = document.createElement('span');
+            tag.className = 'mp-tag';
+            tag.textContent = item.folder;
+
+            row.append(idx, name, tag);
+            row.addEventListener('click', function () { playByUrl(item.url); });
+
+            wrap.appendChild(row);
+        });
+    }
+
+    function setStatus(text) {
+        var node = q('#mp-status');
+        if (node) node.textContent = text;
+    }
+
+    /* ============ 播放 ============ */
+
+    function playIndex(index) {
+        if (!audio) return;
+        if (index < 0 || index >= allSongs.length) return;
+
+        currentIndex = index;
+        var item = allSongs[currentIndex];
+
+        audio.src = item.url;
+
+        var nameNode = q('#mp-song');
+        if (nameNode) { nameNode.textContent = item.name; nameNode.title = item.name; }
+
+        var folderNode = q('#mp-folder');
+        if (folderNode) folderNode.textContent = item.folder;
+
+        var p = audio.play();
+        if (p && typeof p.catch === 'function') {
+            p.catch(function (err) {
+                console.warn('[音乐] 播放失败：', err);
+                setStatus('播放失败，检查文件或权限');
+            });
+        }
+
+        renderList();
+        updatePlayButton();
+    }
+
+    function playByUrl(url) {
+        for (var k = 0; k < allSongs.length; k++) {
+            if (allSongs[k].url === url) { playIndex(k); return; }
+        }
+    }
+
+    function playAll() {
+        if (!allSongs.length) { scanMusic(true); return; }
+
+        currentFilter = '全部';
+        updateTabs();
+        applyFilter();
+        playIndex(0);
+    }
+
+    function togglePlay() {
+        if (!audio) return;
+
+        if (!allSongs.length) { scanMusic(true); return; }
+        if (currentIndex === -1) { playAll(); return; }
+
+        if (audio.paused) audio.play().catch(function (e) { console.warn(e); });
+        else audio.pause();
+    }
+
+    function nextSong(manual) {
+        if (!allSongs.length) return;
+
+        if (shuffleEnabled && allSongs.length > 1) {
+            var next;
+            do { next = Math.floor(Math.random() * allSongs.length); } while (next === currentIndex);
+            playIndex(next);
+            return;
+        }
+
+        if (currentIndex < allSongs.length - 1) { playIndex(currentIndex + 1); return; }
+
+        if (repeatMode === 0 || repeatMode === 1 || manual) playIndex(0);
+        else {
+            audio.pause();
+            audio.currentTime = 0;
+            updatePlayButton();
+        }
+    }
+
+    function prevSong() {
+        if (!allSongs.length) return;
+
+        if (audio.currentTime > 3) { audio.currentTime = 0; return; }
+
+        if (currentIndex > 0) playIndex(currentIndex - 1);
+        else playIndex(allSongs.length - 1);
+    }
+
+    function updatePlayButton() {
+        var btn = q('#mp-play');
+        if (!btn || !audio) return;
+        btn.textContent = audio.paused ? '▶' : 'Ⅱ';
+        btn.title = audio.paused ? '播放' : '暂停';
+    }
+
+    function updateRepeatButton() {
+        var btn = q('#mp-repeat');
+        if (!btn) return;
+
+        if (repeatMode === 0) {
+            btn.textContent = '↻';
+            btn.title = '列表循环';
+            btn.classList.add('is-active');
+        } else if (repeatMode === 1) {
+            btn.textContent = '↻¹';
+            btn.title = '单曲循环';
+            btn.classList.add('is-active');
+        } else {
+            btn.textContent = '→';
+            btn.title = '不循环';
+            btn.classList.remove('is-active');
+        }
+    }
+
+    /* ============ 事件 ============ */
+
+    function bindDomEvents() {
+        var play = q('#mp-play');
+        var prev = q('#mp-prev');
+        var next = q('#mp-next');
+        var playall = q('#mp-playall');
+        var rescan = q('#mp-rescan');
+        var shuffleBtn = q('#mp-shuffle');
+        var repeat = q('#mp-repeat');
+        var volume = q('#mp-volume');
+        var progress = q('#mp-progress');
+        var collapse = q('#mp-collapse');
+        var header = q('#mp-header');
+
+        if (play) play.addEventListener('click', togglePlay);
+        if (prev) prev.addEventListener('click', prevSong);
+        if (next) next.addEventListener('click', function () { nextSong(true); });
+        if (playall) playall.addEventListener('click', playAll);
+        if (rescan) rescan.addEventListener('click', function () { scanMusic(true); });
+
+        if (shuffleBtn) {
+            shuffleBtn.addEventListener('click', function () {
+                shuffleEnabled = !shuffleEnabled;
+                this.classList.toggle('is-active', shuffleEnabled);
+                this.title = shuffleEnabled ? '随机播放：开' : '随机播放：关';
+            });
+        }
+
+        if (repeat) {
+            repeat.addEventListener('click', function () {
+                repeatMode = (repeatMode + 1) % 3;
+                updateRepeatButton();
+            });
+        }
+
+        if (volume) {
+            volume.addEventListener('input', function () {
+                var v = Number(this.value);
+                if (audio) audio.volume = v / 100;
+                var val = q('#mp-vol-val');
+                if (val) val.textContent = v + '%';
+            });
+        }
+
+        if (progress) {
+            progress.addEventListener('input', function () { isSeeking = true; });
+            progress.addEventListener('change', function () {
+                if (audio && audio.duration) {
+                    audio.currentTime = Number(this.value) / 1000 * audio.duration;
+                }
+                isSeeking = false;
+            });
+        }
+
+        if (collapse) {
+            collapse.addEventListener('click', function (e) {
+                e.stopPropagation();
+                userToggled = true;
+                playerEl.classList.toggle('is-collapsed');
+                this.textContent = playerEl.classList.contains('is-collapsed') ? '+' : '−';
+            });
+        }
+
+        if (header) {
+            header.addEventListener('click', function (e) {
+                if (e.target.closest('button')) return;
+                userToggled = true;
+                if (playerEl.classList.contains('is-collapsed')) {
+                    playerEl.classList.remove('is-collapsed');
+                    var btn = q('#mp-collapse');
+                    if (btn) btn.textContent = '−';
+                }
+            });
+        }
+    }
+
+    function bindAudioEvents() {
+        if (!audio) return;
+
+        audio.addEventListener('play', updatePlayButton);
+        audio.addEventListener('pause', updatePlayButton);
+
+        audio.addEventListener('loadedmetadata', function () {
+            var node = q('#mp-dur');
+            if (node) node.textContent = formatTime(audio.duration);
+        });
+
+        audio.addEventListener('timeupdate', function () {
+            if (isSeeking) return;
+
+            var dur = audio.duration || 0;
+            var cur = q('#mp-cur');
+            var durNode = q('#mp-dur');
+            var bar = q('#mp-progress');
+
+            if (cur) cur.textContent = formatTime(audio.currentTime);
+            if (durNode) durNode.textContent = formatTime(dur);
+            if (bar) bar.value = dur > 0 ? audio.currentTime / dur * 1000 : 0;
+        });
+
+        audio.addEventListener('ended', function () {
+            if (repeatMode === 1) {
+                audio.currentTime = 0;
+                audio.play().catch(function () {});
+                return;
+            }
+
+            if (currentIndex < allSongs.length - 1) { nextSong(); return; }
+            if (repeatMode === 0) { playIndex(0); return; }
+
+            audio.pause();
+            audio.currentTime = 0;
+            updatePlayButton();
+        });
+
+        audio.addEventListener('error', function () {
+            if (!audio.src) return;
+            setStatus('音频无法加载（权限或格式问题）');
+        });
+    }
+
+    /* ============ 折叠 ============ */
+
+    function maybeCollapse() {
+        if (!playerEl || userToggled) return;
+
+        var small = window.matchMedia('(max-width: 700px)').matches;
+        var mobileUA = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+        var btn = q('#mp-collapse');
+
+        if (small && mobileUA) {
+            playerEl.classList.add('is-collapsed');
+            if (btn) btn.textContent = '+';
+        } else {
+            playerEl.classList.remove('is-collapsed');
+            if (btn) btn.textContent = '−';
+        }
+    }
+
+    /* ============ 启动 ============ */
+
+    function boot() {
+        if (!ensurePlayer()) ensurePlayerAsync();
+
+        installWatchdog();
+        maybeCollapse();
+
+        var cached = loadCache();
+
+        if (cached) {
+            allSongs = cached.list;
+            applyFilter();
+            setStatus('已载入缓存 ' + allSongs.length + ' 首');
+
+            exposeApi();
+
+            if (cached.age < FRESH_MS) return;
+            scanMusic(false);
+            return;
+        }
+
+        exposeApi();
+        scanMusic(false);
+    }
+
+    function exposeApi() {
+        window.YBC = window.YBC || {};
+
+        window.YBC.music = {
+            scan: function () { return scanMusic(true); },
+            play: playIndex,
+            all: function () { return allSongs; },
+
+            missing: function () { reportMissing(); return HFSScan.listNames('/'); },
+
+            dirs: function (path) {
+                return HFSScan.listNames(path || '/').then(function (n) {
+                    console.log(path || '/', n);
+                    return n;
+                });
+            },
+
+            setDirs: function (list) {
+                if (!Array.isArray(list) || !list.length) return null;
+
+                var mapped = list.map(function (d) {
+                    if (typeof d === 'string') {
+                        return {
+                            name: HFSScan.decodeSeg(HFSScan.baseName(d)) || d,
+                            path: HFSScan.normPath(d)
+                        };
+                    }
+                    return {
+                        name: String(d.name || d.path),
+                        path: HFSScan.normPath(d.path)
+                    };
+                });
+
+                saveDirs(mapped);
+                try { localStorage.removeItem(CACHE_KEY); } catch (e) {}
+
+                allSongs = [];
+                filteredSongs = [];
+                currentIndex = -1;
+                currentFilter = '全部';
+
+                HFSScan.clearCache();
+                if (playerEl) buildTabs();
+                applyFilter();
+
+                console.info('[音乐] 目录已切换：', mapped);
+                return scanMusic(true);
+            },
+
+            find: function () {
+                return HFSScan.listNames('/').then(function (root) {
+                    var names = root.dirs;
+                    if (!names.length) {
+                        console.warn('[音乐] 读不到 HFS 根目录');
+                        return [];
+                    }
+
+                    console.info('[音乐] 根目录下的文件夹：', names);
+
+                    var likely = names.filter(function (n) {
+                        return /音乐|music|音频|歌曲|歌|audio|bgm|ost/i.test(n);
+                    });
+
+                    var probe = (likely.length ? likely : names).slice(0, 8);
+                    console.info('[音乐] 正在检查：', probe);
+
+                    var results = [];
+
+                    return probe.reduce(function (chain, name) {
+                        return chain.then(function () {
+                            var path = HFSScan.normPath('/' + name);
+                            return HFSScan.listDir(path).then(function (res) {
+                                results.push({
+                                    目录: path,
+                                    文件: res.files.length,
+                                    子目录: res.dirs.length,
+                                    音频: pickAudio(res, name).length
+                                });
+                                return null;
+                            });
+                        });
+                    }, Promise.resolve()).then(function () {
+                        if (console.table) console.table(results);
+
+                        var good = results.filter(function (r) { return r.音频 > 0; });
+
+                        if (good.length) {
+                            console.info('%c[音乐] 找到含音频的目录：', 'color:#65d6a0');
+                            console.info(good.map(function (r) { return r.目录; }));
+                            console.info('执行：YBC.music.setDirs('
+                                + JSON.stringify(good.map(function (r) { return r.目录; })) + ')');
+                        } else {
+                            console.warn('[音乐] 这些目录里都没有音频。');
+                        }
+
+                        return results;
+                    });
+                });
+            },
+
+            collapse: function () {
+                userToggled = true;
+                if (playerEl) playerEl.classList.add('is-collapsed');
+                var btn = q('#mp-collapse');
+                if (btn) btn.textContent = '+';
+            },
+
+            expand: function () {
+                userToggled = true;
+                if (playerEl) playerEl.classList.remove('is-collapsed');
+                var btn = q('#mp-collapse');
+                if (btn) btn.textContent = '−';
+            },
+
+            info: function () {
+                return {
+                    数量: allSongs.length,
+                    目录配置: MUSIC_DIRS.map(function (d) { return d.path; }),
+                    在页面上: playerEl ? playerEl.isConnected : false,
+                    折叠: playerEl ? playerEl.classList.contains('is-collapsed') : null,
+                    扫描中: scanning,
+                    读取方式: HFSScan.getMode()
+                };
+            }
+        };
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', boot, { once: true });
+    } else {
+        boot();
+    }
+})();
+</script>
+
+
+<script>
+/* FFSEP 桌面小伙伴：鼠标碰到后跳到四角中的另一个位置 */
+(function () {
+    'use strict';
+    function initPet() {
+        var pet = document.getElementById('ybc-desktop-pet');
+        if (!pet || pet.dataset.ready === '1') return;
+        pet.dataset.ready = '1';
+
+        var spots = [
+            { side: 'left',  vertical: 'top' },
+            { side: 'left',  vertical: 'bottom' },
+            { side: 'right', vertical: 'top' },
+            { side: 'right', vertical: 'bottom' }
+        ];
+        var current = 2;
+        var locked = false;
+
+        function movePet() {
+            if (locked) return;
+            locked = true;
+            var choices = [0, 1, 2, 3].filter(function (n) { return n !== current; });
+            var next = choices[Math.floor(Math.random() * choices.length)];
+            current = next;
+            var spot = spots[next];
+
+            pet.classList.remove('pet-left', 'pet-right', 'pet-top', 'pet-bottom');
+            pet.classList.add('pet-' + spot.side, 'pet-' + spot.vertical);
+
+            window.setTimeout(function () { locked = false; }, 420);
+        }
+
+        pet.addEventListener('pointerenter', movePet);
+        pet.addEventListener('touchstart', movePet, { passive: true });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initPet, { once: true });
+    } else {
+        initPet();
+    }
+})();
+</script>
+
+</body>
+</html>
