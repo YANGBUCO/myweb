@@ -1,3 +1,80 @@
+
 {
-  "files": []
+  "files": [
+    {
+      "name": "beneath the trees.mp3",
+      "url": "./music/beneath the trees.mp3",
+      "path": "/音乐/beneath the trees.mp3"
+    },
+    {
+      "name": "brainrot giga choir.mp3",
+      "url": "./music/brainrot giga choir.mp3",
+      "path": "/音乐/brainrot giga choir.mp3"
+    },
+    {
+      "name": "chenxiating.mp3",
+      "url": "./music/chenxiating.mp3",
+      "path": "/音乐/chenxiating.mp3"
+    },
+    {
+      "name": "end.mp3",
+      "url": "./music/end.mp3",
+      "path": "/音乐/end.mp3"
+    },
+    {
+      "name": "feiyan.mp3",
+      "url": "./music/feiyan.mp3",
+      "path": "/音乐/feiyan.mp3"
+    },
+    {
+      "name": "her (cover).mp3",
+      "url": "./music/her%20(cover).mp3",
+      "path": "/音乐/her (cover).mp3"
+    },
+    {
+      "name": "mxsjt1.mp3",
+      "url": "./music/mxsjt1.mp3",
+      "path": "/音乐/mxsjt1.mp3"
+    },
+    {
+      "name": "my soul your beats.mp3",
+      "url": "./music/my%20soul%20your%20beats.mp3",
+      "path": "/音乐/my soul your beats.mp3"
+    },
+    {
+      "name": "pendulum_showdown.mp3",
+      "url": "./music/pendulum_showdown.mp3",
+      "path": "/音乐/pendulum_showdown.mp3"
+    },
+    {
+      "name": "pendulum_watercolour.mp3",
+      "url": "./music/pendulum_watercolour.mp3",
+      "path": "/音乐/pendulum_watercolour.mp3"
+    },
+    {
+      "name": "telephones - vacations.mp3",
+      "url": "./music/telephones%20-%20vacations.mp3",
+      "path": "/音乐/telephones - vacations.mp3"
+    },
+    {
+      "name": "tv show - james shimoji.mp3",
+      "url": "./music/tv%20show%20-%20james%20shimoji.mp3",
+      "path": "/音乐/tv show - james shimoji.mp3"
+    },
+    {
+      "name": "Vanyixqu.mp3",
+      "url": "./music/Vanyixqu.mp3",
+      "path": "/音乐/Vanyixqu.mp3"
+    },
+    {
+      "name": "you have no enemies slowed.mp3",
+      "url": "./music/you%20have%20no%20enemies%20slowed.mp3",
+      "path": "/音乐/you have no enemies slowed.mp3"
+    },
+    {
+      "name": "zimin.mp3",
+      "url": "./music/zimin.mp3",
+      "path": "/音乐/zimin.mp3"
+    }
+  ]
 }
